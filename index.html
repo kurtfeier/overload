@@ -258,7 +258,13 @@ function nextRun(kind){
   const next=Math.min(32,Math.max(km,top)+1.5);
   return{km:next,big:`${fmt(next)} km`,why:next>=32?'32 km is the top of a marathon build. Hold it, then taper before race day.':`Heart rate stayed under ${cap}. Add 1.5 km.`,last:r};
 }
-const pace=r=>{const km=+r.km,m=+r.min;if(!(km>0&&m>0))return'';const p=m/km,mm=Math.floor(p),ss=Math.round((p-mm)*60);return`${mm}:${String(ss).padStart(2,'0')} /km`};
+/* run time is stored in minutes; typed and shown as m:ss or h:mm:ss (58:30, 1:45:10). Plain digits work too: 5830 = 58:30 */
+const fmtT=m=>{if(!(m>0))return'';const t=Math.round(m*60),h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60;return(h?h+':'+String(mm).padStart(2,'0'):mm)+':'+String(ss).padStart(2,'0')};
+const parseT=v=>{v=String(v).trim();if(!v)return undefined;let h=0,m=0,x=0;
+  if(/[:.,]/.test(v)){const q=v.split(/[:.,]/);if(q.some(z=>!/^\d*$/.test(z)))return NaN;const n=q.map(z=>+z||0);if(n.length>3)return NaN;if(n.length===3)[h,m,x]=n;else[m,x]=n;if(q[q.length-1].length===1)x*=10}
+  else{if(!/^\d+$/.test(v))return NaN;if(v.length<=2)m=+v;else{x=+v.slice(-2);const r=v.slice(0,-2);if(r.length<=2)m=+r;else{m=+r.slice(-2);h=+r.slice(0,-2)}}}
+  if(x>59||(h&&m>59))return NaN;return h*60+m+x/60};
+const pace=r=>{const km=+r.km,m=+r.min;if(!(km>0&&m>0))return'';return fmtT(m/km)+' /km'};
 
 /* ---------- MISSED DAY + FINISH ---------- */
 const did=l=>!!l&&(Object.values(l.sets||{}).some(x=>good(x).length)||+(l.run||{}).km>0);
@@ -308,7 +314,7 @@ function finish(){
   if(!l.done){l.done=Date.now();cache();renderLog()}
   const p=PLAN[l.type],hl=highlights(l),big=hl.filter(x=>!['📅','↑','⭐'].includes(x[0])).length;
   $('gjh').textContent=big?'Great job!':'Good work!';
-  $('gjsub').textContent=`${p.n} day done${l.date!==today()?' ('+nice(l.date)+')':''}.${big?'':' You showed up and did the work. Beat it next time.'}`;
+  $('gjsub').textContent=`${p.n}${p.run?'':' day'} done${l.date!==today()?' ('+nice(l.date)+')':''}.${big?'':' You showed up and did the work. Beat it next time.'}`;
   $('gjl').innerHTML=hl.map(([i,t,s])=>`<li><i aria-hidden="true">${i}</i><b>${t}</b>${s?`<span>${s}</span>`:''}</li>`).join('');
   const C=['var(--red)','var(--ink)','var(--up)','#ffb400'];
   $('conf').innerHTML=big?Array.from({length:44},(_,k)=>`<span style="left:${Math.random()*100}%;background:${C[k%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s"></span>`).join(''):'';
@@ -329,10 +335,10 @@ function renderLog(){
     const s=nextRun(p.run),r=l.run||{},cap=p.run==='easy'?prof.easyCap:prof.longCap;
     const pr=past(x=>x.type===p.run&&+(x.run||{}).km>0)[0];
     h=`<div class="ex"><h2>${p.run==='easy'?'Easy run, 10 to 12 km':'Long run, marathon build'}<span id="rchk" style="margin-left:auto">${pr?chk(cmpRun(p.run,r,pr.run,cap)):''}</span></h2>
-    <div class="meta">${s.last?`Last time: ${esc(fmt(+s.last.km))} km, ${esc(s.last.min||'?')} min, HR ${esc(s.last.hr||'?')}${s.last.min?' ('+pace(s.last)+')':''}`:'No runs logged yet'}</div>
+    <div class="meta">${s.last?`Last time: ${esc(fmt(+s.last.km))} km, ${s.last.min?fmtT(+s.last.min):'?'}, HR ${esc(s.last.hr||'?')}${s.last.min?' ('+pace(s.last)+')':''}`:'No runs logged yet'}</div>
     <div class="next"><div class="big">${s.big}</div><div class="why">${s.why}</div></div>
     <div class="g3"><div><label class="f" for="km">Distance km</label><input id="km" data-r="km" inputmode="decimal" value="${esc(r.km??'')}"></div>
-    <div><label class="f" for="min">Time min</label><input id="min" data-r="min" inputmode="decimal" value="${esc(r.min??'')}"></div>
+    <div><label class="f" for="min">Time (min:sec)</label><input id="min" data-r="min" inputmode="decimal" placeholder="58:30" value="${esc(fmtT(+r.min))}"></div>
     <div><label class="f" for="hr">Avg HR</label><input id="hr" data-r="hr" inputmode="numeric" value="${esc(r.hr??'')}"></div></div>
     <div class="pace" id="pace">${pace(r)}</div>
     <div class="cap"><label for="cap">Heart rate cap</label><input id="cap" inputmode="numeric" value="${cap}"></div></div>`;
@@ -490,6 +496,7 @@ let wsT=null;
 $('weeks').addEventListener('scroll',()=>{clearTimeout(wsT);wsT=setTimeout(()=>{const w=$('weeks');weekIdx=Math.round(w.scrollLeft/(w.clientWidth+12))},120)});
 document.addEventListener('change',e=>{const i=e.target;
   if(i.id==='exsel'){exSel=i.value;renderChart();return}
+  if(i.id==='min'){const t=parseT(i.value);if(t>0)i.value=fmtT(t);return}
   if(i.dataset.p&&i.tagName==='SELECT'){prof[i.dataset.p]=i.value;cache();renderFood()}
 });
 document.addEventListener('input',e=>{
@@ -500,6 +507,7 @@ document.addEventListener('input',e=>{
   if(i.id==='cap'){const v=parseInt(i.value);if(v>90&&v<220){prof[type==='easy'?'easyCap':'longCap']=v;cache()}return}
   if(!i.dataset.r&&!i.dataset.e)return;
   const l=cur(),v=i.value.replace(',','.');
+  if(i.dataset.r==='min'){const t=parseT(i.value);if(!Number.isNaN(t)){l.run.min=t;$('pace').textContent=pace(l.run);cache();refreshChk('run')}return}
   if(i.dataset.r){l.run[i.dataset.r]=v===''?undefined:+v;$('pace').textContent=pace(l.run);cache();refreshChk('run');return}
   const ex=PLAN[type].ex.find(x=>x.id===i.dataset.e);const s=l.sets[ex.id]=(l.sets[ex.id]||[]);const n=+i.dataset.i;
   while(s.length<=n||s.length<ex.s)s.push({});
