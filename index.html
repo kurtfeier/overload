@@ -96,6 +96,11 @@ tr.now td{font-weight:800}
 .pcard{border:2px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}.pcard.on{border-color:var(--ink)}.pcard .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.pcard .hd b{font-size:18px}.pcard .note{margin-top:6px}.pcard .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pcard .row .btn{font-size:13px;min-height:40px;padding:0 10px}
 #pedit h3{font-size:16px;margin:16px 0 4px}.eweek{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.eday{border:2px solid var(--ink);border-radius:10px;padding:10px;margin-top:12px}.eday .hd{display:flex;gap:8px;align-items:center}.eday .hd input{font-weight:800}
 .eex{border-top:1px solid var(--line);padding:10px 0;margin-top:8px}.eex .g2,.eex .g3{margin-top:6px}.eex textarea{min-height:0}.eex .row{display:flex;gap:16px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:6;font-weight:700;max-width:560px;margin:0 auto}.toast[hidden]{display:none}.toast .linkb{color:var(--bg);font-weight:800;min-height:40px}
+.wsel{display:flex;gap:10px;align-items:center;margin-top:12px}.wsel select{flex:1}
+.todo{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border:2px solid var(--ink);border-radius:8px}.todo .btn{min-height:40px}
+.exb{display:flex;gap:18px;flex-wrap:wrap}.exb .add{color:var(--grey)}
+.mv{margin-top:14px}.mv summary{cursor:pointer;color:var(--grey);font-size:14px;min-height:40px;display:flex;align-items:center}.mv .row{display:flex;gap:8px;margin-top:6px}.mv .row input{flex:1}
 .miss{margin:12px 0 0}.miss .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.miss .meta{margin-top:4px}.shiftl{margin-top:10px}
 .fin{width:100%;margin-top:18px;min-height:56px;background:var(--ink);color:var(--bg);font-size:18px;border-color:var(--ink)}.fin.done{background:none;color:var(--ink)}
 dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height:86vh;background:var(--bg);color:var(--ink);overflow:hidden auto}dialog#gj::backdrop{background:rgba(0,0,0,.6)}
@@ -187,6 +192,7 @@ dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height
 <p class="note" id="bugi"></p><div class="amsg" id="bugm" role="status"></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bugx" style="flex:1">Cancel</button><button class="btn fin" id="bugs" style="flex:1;margin:0;min-height:44px;font-size:15px">Send</button></div></dialog>
 <dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
+<div class="toast" id="toast" role="status" hidden><span></span><button class="linkb" id="undo">Undo</button></div>
 <nav><button data-v="log" aria-pressed="true">Log</button><button data-v="prog" aria-pressed="false">Progress</button><button data-v="food" aria-pressed="false">Food</button><button data-v="plan" aria-pressed="false">Plan</button></nav>
 <script>
 {
@@ -297,6 +303,9 @@ function buildPlan(){for(const k in PLAN)delete PLAN[k];
   if(prof.custom&&prof.custom.days)Object.assign(PLAN,prof.custom.days);PLAN.rest=REST}
 const DAY=t=>PLAN[t]||{n:'Workout',ex:[]};
 const wk=d=>{const w=prog().week;return w[((d-(+prof.shift||0))%7+7)%7]||'rest'}; /* plan can be moved by whole days */
+/* the workout of one date: a one-time pick (prof.ov), else what was logged there, else the plan */
+const typeFor=ds=>{const o=(prof.ov||{})[ds];if(o&&(PLAN[o]||o==='rest'))return o;const t=wk(pd(ds).getDay());
+  if(!(logs[ds+'_'+t]&&has(logs[ds+'_'+t]))){const other=Object.values(logs).find(l=>l.date===ds&&l.type!==t&&has(l)&&prog().week.includes(l.type));if(other)return other.type}return t};
 const kind=ex=>ex.k||'lift';
 const maxOf=ex=>typeof ex.max==='object'?ex.max[prof.imGoal==='half'?'half':'full']:ex.max;
 const allEx=()=>{const out=[],seen=new Set();prog().week.forEach(t=>DAY(t).ex.forEach(e=>{if(!e.warm&&kind(e)!=='routine'&&!seen.has(e.id)){seen.add(e.id);out.push(e)}}));return out};
@@ -318,7 +327,7 @@ const badT={},TERR='Seconds go from 00 to 59. Type it like 27:45 or 1:05:30.';
 const LS='overload-log-v1';
 try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c){logs=c.logs||{};prof=Object.assign(prof,c.prof||{});weights=c.weights||[]}}catch(e){}
 buildPlan();day=pd(date).getDay();type=wk(day);
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}));$('status').textContent='Saved on this phone';window.onCache&&window.onCache()}catch(e){$('status').textContent='Could not save: phone storage is blocked'}};
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}));$('status').textContent='Saved on this phone';try{updTodo()}catch(e){}window.onCache&&window.onCache()}catch(e){$('status').textContent='Could not save: phone storage is blocked'}};
 
 const good=sets=>(sets||[]).filter(s=>s.r>0);
 const bw=()=>weights.length?weights[weights.length-1].kg:0;
@@ -488,7 +497,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v11';
+const VER='v12';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -538,15 +547,30 @@ function exHtml(ex,l){
       <div class="goal"><span>Goal today</span><b>${s.tgt?esc(setsTxt(ex,s.tgt.map(r=>({w:s.w,r})))):esc(s.big)}</b><i>${s.tgt?sum(s.tgt)+(k==='hold'?' s':' reps'):''}</i></div>
       <div class="${resCls(ex,sets,s)}" data-res="${esc(ex.id)}">${resHtml(ex,sets,s)}</div></div>
     <div class="why meta">${esc(s.why)}</div>`}
-    <div class="sets${kgcol?'':' one'}"><i></i>${kgcol?'<div class="h">kg</div>':''}<div class="h">${unit}</div><div class="h" style="text-align:center">done</div>
-    ${sets.map((x,i)=>`<span>${i+1}</span>${kgcol?`<div class="${x.r>0?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} kg" inputmode="decimal" data-e="${esc(ex.id)}" data-i="${i}" data-k="w" value="${esc(x.w??(s.w??''))}"></div>`:''}<div class="${x.r>0?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} ${unit}" inputmode="numeric" data-e="${esc(ex.id)}" data-i="${i}" data-k="r" value="${esc(x.r??'')}"></div><button class="ok${x.r>0?' on':''}" data-ok="${esc(ex.id)}" data-i="${i}" aria-pressed="${x.r>0}" aria-label="${esc(ex.n)} set ${i+1} done">✓</button>`).join('')}</div>
-    <button class="add" data-add="${esc(ex.id)}">+ Add a set</button></div>`;
+    <div class="sets${kgcol?'':' one'}"><i></i>${kgcol?`<div class="h">${ex.bw&&!ex.warm?'extra kg':'kg'}</div>`:''}<div class="h">${unit}</div><div class="h" style="text-align:center">done</div>
+    ${sets.map((x,i)=>`<span>${i+1}</span>${kgcol?`<div class="${x.r>0?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} kg" inputmode="decimal" data-e="${esc(ex.id)}" data-i="${i}" data-k="w" enterkeyhint="next" value="${esc(x.w??(s.w??''))}"></div>`:''}<div class="${x.r>0?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} ${unit}" inputmode="numeric" data-e="${esc(ex.id)}" data-i="${i}" data-k="r" enterkeyhint="next" value="${esc(x.r??'')}"></div><button class="ok${x.r>0?' on':''}" data-ok="${esc(ex.id)}" data-i="${i}" aria-pressed="${x.r>0}" aria-label="${esc(ex.n)} set ${i+1} done">✓</button>`).join('')}</div>
+    <div class="exb"><button class="add" data-add="${esc(ex.id)}">+ Add a set</button><button class="add" data-del="${esc(ex.id)}"${canDel(ex,l)?'':' hidden'}>− Remove last set</button></div></div>`;
 }
+/* ---------- today at a glance, continue, undo ---------- */
+let resumed=false,undoFn=null,toastT;
+function exDone(ex,l){const k=kind(ex);if(!l)return false;if(k==='cardio')return hasC(l,ex);if(k==='routine')return((l.chk||{})[ex.id]||[]).length>=ex.items.length;return good((l.sets||{})[ex.id]).length>=ex.s}
+const canDel=(ex,l)=>{const st=((l||{}).sets||{})[ex.id]||[];return st.length>ex.s||good(st).length>0};
+const todoLeft=(p,l)=>p.ex.filter(e=>!exDone(e,l)).length;
+const todoTxt=(p,l)=>{const n=p.ex.length-todoLeft(p,l);return n===p.ex.length?`All ${n} exercises done ✓`:`${n} of ${p.ex.length} exercises done`};
+function updTodo(){const t=$('todoN');if(!t)return;const p=DAY(type),l=logs[sid()];t.textContent=todoTxt(p,l);$('cont').hidden=!todoLeft(p,l)}
+function nextOpen(p,l){const ex=p.ex.find(e=>!exDone(e,l));if(!ex)return null;const card=document.querySelector(`[data-exc="${CSS.escape(ex.id)}"]`);if(!card)return null;
+  const inp=[...card.querySelectorAll('input[data-k=r],input[data-c],input[data-rt]')].find(i=>i.type==='checkbox'?!i.checked:i.value.trim()==='');
+  let f=inp;if(inp&&inp.dataset.k==='r'){const w=card.querySelector(`input[data-k=w][data-i="${inp.dataset.i}"]`);if(w&&w.value.trim()==='')f=w}
+  return{card,input:f}}
+function toast(m,undo){const t=$('toast');t.querySelector('span').textContent=m;$('undo').hidden=!undo;undoFn=undo||null;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;undoFn=null},8000)}
+/* snapshot some log keys (and the one-time picks) so a change can be undone */
+const keep=keys=>{const sn=keys.map(k=>[k,logs[k]?JSON.stringify(logs[k]):null]),ov=JSON.stringify(prof.ov||{}),d0=date;
+  return()=>{sn.forEach(([k,v])=>{if(v)logs[k]=JSON.parse(v);else delete logs[k]});prof.ov=JSON.parse(ov);cache();go(d0)}};
 function renderLog(){
   const mo=monday(date),td=today(),thisMo=monday(td);
   $('wlab').textContent=(mo===thisMo?'This week':mo===addDays(thisMo,-7)?'Last week':'Week of '+nice(mo))+' · '+nice(mo)+' – '+nice(addDays(mo,6));
   $('cnext').disabled=mo>=thisMo;
-  $('chips').innerHTML=ORDER.map((i,k)=>{const ds=addDays(mo,k),ok=Object.values(logs).some(l=>l.date===ds&&did(l)),dn=DAY(wk(i)).s||DAY(wk(i)).n;
+  $('chips').innerHTML=ORDER.map((i,k)=>{const ds=addDays(mo,k),ok=Object.values(logs).some(l=>l.date===ds&&did(l)),tf=typeFor(ds),dn=DAY(tf).s||DAY(tf).n;
     return`<button data-d="${k}" aria-pressed="${ds===date}" class="${ds===td?'today':''}${ds>td?' fut':''}" aria-label="${DAYS[i]} ${nice(ds)}, ${esc(dn)}${ok?', logged':''}"><small>${DAYS[i].slice(0,3)} ${pd(ds).getDate()}</small>${esc(dn)}${ok?'<em>✓</em>':''}</button>`}).join('');
   $('day').classList.toggle('future',date>td);
   $('date').value=date;
@@ -557,12 +581,17 @@ function renderLog(){
   const p=DAY(type),l=logs[sid()]||{sets:{},run:{}};
   let h=date>td?`<div class="ahead"><b>${DAYS[pd(date).getDay()]} ${nice(date)} is still ahead.</b> This is the plan for that day. You can log it once the day is here.</div>`:'';
   if(p.rest)h+=`<div class="ex"><h2>Rest day</h2><p class="why" style="margin-top:6px">Recover: sleep well, eat enough protein, take a walk. Muscles grow on rest days.</p></div>`;
-  h+=p.ex.map(ex=>exHtml(ex,l)).join('');
+  const pt=wk(pd(date).getDay()),opts=[...new Set([...ORDER.map(i=>prog().week[i]),type])].filter(t=>t!=='rest').concat('rest');
+  h=`<div class="wsel"><label for="wtype" class="meta">Workout</label><select id="wtype">${opts.map(t=>`<option value="${esc(t)}"${t===type?' selected':''}>${esc(t==='rest'?'Rest day':DAY(t).n)}${t===pt?' (plan)':''}</option>`).join('')}</select></div>`+h;
+  if(p.ex.length&&date<=td&&(has(l)||date===td))h+=`<div class="todo"><b id="todoN">${todoTxt(p,l)}</b><button class="btn" id="cont"${todoLeft(p,l)?'':' hidden'}>Continue ›</button></div>`;
+  h+=p.ex.map(ex=>exHtml(ex,l).replace('<div class="ex"',`<div class="ex" data-exc="${esc(ex.id)}"`)).join('');
   const tg=l.tags||[];
   h+=`<div class="notes"><h2>How did it go?</h2><div class="tags">${TAGS.map(t=>`<button data-tag="${t}" aria-pressed="${tg.includes(t)}">${t}</button>`).join('')}</div>
     <label class="f" for="note">Notes for this day</label><textarea id="note" placeholder="Why it felt good or bad, pain, illness, sleep…">${esc(l.note||'')}</textarea></div>
-    ${p.ex.length?`<button class="btn fin${l.done?' done':''}" id="fin">${l.done?'Finished ✓ · See highlights':'Finish workout'}</button>`:''}`;
+    ${p.ex.length?`<button class="btn fin${l.done?' done':''}" id="fin">${l.done?'Finished ✓ · See highlights':'Finish workout'}</button>${l.done?'<button class="linkb" id="reopen">Reopen workout</button>':''}`:''}
+    ${has(l)?`<details class="mv"><summary>Logged on the wrong day?</summary><label class="f" for="mvDate">Move this ${esc(p.n)} to</label><div class="row"><input type="date" id="mvDate" max="${td}"><button class="btn" id="mvGo" disabled>Move</button></div><div class="meta" id="mvInfo">Only this workout moves. Your plan stays the same.</div></details>`:''}`;
   $('day').innerHTML=h;
+  if(!resumed){resumed=true;if(date===td&&has(l)&&!l.done){const n=nextOpen(p,l);if(n)requestAnimationFrame(()=>n.card.scrollIntoView({block:'start'}))}}
 }
 function refreshChk(id){
   const l=logs[sid()];if(!l)return;const ex=DAY(type).ex.find(x=>x.id===id);if(!ex)return;
@@ -571,6 +600,7 @@ function refreshChk(id){
   if(el&&pr&&!ex.warm)el.innerHTML=liveChk(ex,l.sets[id],pr.sets[id]);
   const cs=(l.sets||{})[id]||[],rs=document.querySelector(`[data-res="${CSS.escape(id)}"]`);
   if(rs){const sg=sugLift(ex);rs.innerHTML=resHtml(ex,cs,sg);rs.className=resCls(ex,cs,sg)}
+  const db=document.querySelector(`[data-del="${CSS.escape(id)}"]`);if(db)db.hidden=!canDel(ex,l);
   document.querySelectorAll(`[data-ok="${CSS.escape(id)}"]`).forEach(b=>{const on=(cs[+b.dataset.i]||{}).r>0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 }
 
@@ -593,7 +623,7 @@ function renderWeeks(){
   if(weekIdx==null||weekIdx>=wks.length)weekIdx=wks.length-1;
   $('weeks').innerHTML=wks.map((w,i)=>{
     let up=0,dn=0,eq=0;
-    const rows=ORDER.map((d,k)=>{const ds=addDays(w,k),t=wk(d);const ls=Object.values(logs).filter(l=>l.date===ds);
+    const rows=ORDER.map((d,k)=>{const ds=addDays(w,k),t=typeFor(ds);const ls=Object.values(logs).filter(l=>l.date===ds);
       const items=ls.flatMap(sessionChecks);const nts=ls.filter(l=>l.note||(l.tags||[]).length).map(l=>[(l.tags||[]).join(', '),l.note||''].filter(Boolean).join(' · '));items.forEach(x=>{if(x.v===1)up++;else if(x.v===-1)dn++;else if(x.v===0)eq++});
       return`<div class="day"><b>${DAYS[d].slice(0,3)}<br><span class="meta">${nice(ds)}</span></b><div>${items.length||nts.length?items.map(x=>`<div>${x.noc?'<span class="chk s" style="margin:0">✓</span>':x.v==null?'<span class="meta">start</span>':`<span class="chk ${CHK[x.v][0]}" style="margin:0">${x.v===1?'↑':x.v===0?'=':'↓'}</span>`} ${esc(x.txt)}</div>`).join('')+nts.map(n=>`<div class="nt">Note: ${esc(n)}</div>`).join(''):`<span class="meta">${esc(DAY(t).n)}${ds>today()||DAY(t).rest?'':' · not logged'}</span>`}</div></div>`}).join('');
     return`<div class="wk"><div class="hd"><div><div class="score">${i===wks.length-1?'This week':'Week of '+nice(w)}</div><div class="meta">${nice(w)} to ${nice(addDays(w,6))}</div></div>
@@ -746,7 +776,7 @@ function renderPlan(){
   $('pedit').innerHTML=cu==='custom'?editorHtml(prof.custom):'';
   $('pedit').hidden=cu!=='custom';
 }
-function planChanged(full){buildPlan();type=wk(day);cache();hdr();if(full)renderPlan();else{$('pcur').querySelector('.pweek').innerHTML=weekList(prog())}}
+function planChanged(full){buildPlan();type=typeFor(date);cache();hdr();if(full)renderPlan();else{$('pcur').querySelector('.pweek').innerHTML=weekList(prog())}}
 function parseNum(v){const n=+String(v).replace(',','.');return v===''||isNaN(n)?undefined:n}
 function editField(el){const c=prof.custom;if(!c)return;
   if(el.id==='cName'){c.n=el.value;planChanged();return}
@@ -771,7 +801,7 @@ function render(){
   hdr();
   if(view==='log')renderLog();else if(view==='prog'){renderWeeks();renderChart()}else if(view==='food')renderFood();else renderPlan();
 }
-const go=d=>{date=d;day=pd(date).getDay();type=wk(day);render()};
+const go=d=>{date=d;day=pd(date).getDay();type=typeFor(date);render()};
 document.addEventListener('click',e=>{
   const n=e.target.closest('nav button');if(n){view=n.dataset.v;render();scrollTo(0,0);return}
   const t=e.target.closest('[data-d]');if(t){go(addDays(monday(date),+t.dataset.d));return}
@@ -781,6 +811,9 @@ document.addEventListener('click',e=>{
   if(id==='bugx'){$('bugd').close();return}
   if(id==='bugs'){sendBug();return}
   const hw=e.target.closest('[data-how]');if(hw){const b=document.querySelector(`[data-howt="${CSS.escape(hw.dataset.how)}"]`);if(b){b.hidden=!b.hidden;hw.setAttribute('aria-expanded',!b.hidden)}return}
+  const dl=e.target.closest('[data-del]');if(dl){const ex=DAY(type).ex.find(x=>x.id===dl.dataset.del);if(!ex)return;const u=keep([sid()]),l=cur();l.sets=l.sets||{};const st=l.sets[ex.id]=l.sets[ex.id]||[];
+    let n;if(st.length>ex.s){n=st.length;st.pop()}else{const i=st.map(x=>x.r>0).lastIndexOf(true);if(i<0)return;n=i+1;st[i]={w:st[i].w}}
+    cache();renderLog();toast(`${ex.n}: set ${n} removed`,u);return}
   const ok=e.target.closest('[data-ok]');if(ok){const id=ok.dataset.ok,n=+ok.dataset.i,ex=DAY(type).ex.find(x=>x.id===id);if(!ex)return;
     const q=f=>document.querySelector(`input[data-e="${CSS.escape(id)}"][data-i="${n}"][data-k="${f}"]`),ri=q('r'),wi=q('w');if(!ri)return;
     const st=((logs[sid()]||{}).sets||{})[id]||[];
@@ -792,13 +825,19 @@ document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tag]');if(tb){const l=cur(),s=new Set(l.tags||[]),tg=tb.dataset.tag;s.has(tg)?s.delete(tg):s.add(tg);l.tags=[...s];tb.setAttribute('aria-pressed',s.has(tg));cache();return}
   const u=e.target.closest('[data-use]');if(u){prof.prog=u.dataset.use;prof.shift=0;prof.progSince=today();buildPlan();go(date);cache();$('status').textContent=`Schedule: ${prog().n}`;return}
   const nw=e.target.closest('[data-new]');if(nw){if(prof.custom&&!confirm('Replace your own schedule with a new one? Your logged history stays.'))return;
-    prof.custom=nw.dataset.new==='empty'?emptyProg():copyProg(nw.dataset.new);prof.prog='custom';prof.shift=0;prof.progSince=today();buildPlan();type=wk(day);cache();renderPlan();$('pedit').scrollIntoView({behavior:'smooth'});return}
+    prof.custom=nw.dataset.new==='empty'?emptyProg():copyProg(nw.dataset.new);prof.prog='custom';prof.shift=0;prof.progSince=today();buildPlan();type=typeFor(date);cache();renderPlan();$('pedit').scrollIntoView({behavior:'smooth'});return}
   const ea=e.target.closest('[data-exadd]');if(ea){prof.custom.days[ea.dataset.exadd].ex.push(newEx('lift'));planChanged(1);return}
   const ed=e.target.closest('[data-exdel]');if(ed){prof.custom.days[ed.dataset.exdel].ex.splice(+ed.dataset.i,1);planChanged(1);return}
   const eu=e.target.closest('[data-exup]');if(eu){const x=prof.custom.days[eu.dataset.exup].ex,i=+eu.dataset.i;[x[i-1],x[i]]=[x[i],x[i-1]];planChanged(1);return}
   const dd=e.target.closest('[data-ddel]');if(dd){const c=prof.custom,k=dd.dataset.ddel;if(!confirm(`Delete "${c.days[k].n}"? Your logged history stays.`))return;delete c.days[k];c.week=c.week.map(x=>x===k?'rest':x);planChanged(1);return}
   if(id==='cAddDay'){const c=prof.custom,k=rid('c-');c.days[k]={n:'Day '+(Object.keys(c.days).length+1),ex:[newEx('lift')]};planChanged(1);return}
   if(id==='fin'){finish();return}
+  if(id==='undo'){if(undoFn){const f=undoFn;undoFn=null;f();toast('Undone')}return}
+  if(id==='reopen'){const l=logs[sid()];if(l){const u=keep([sid()]);delete l.done;cache();renderLog();toast('Workout reopened',u)}return}
+  if(id==='cont'){const n=nextOpen(DAY(type),logs[sid()]);if(n){n.card.scrollIntoView({block:'start',behavior:'smooth'});if(n.input&&n.input.type!=='checkbox')setTimeout(()=>n.input.focus({preventScroll:true}),350)}return}
+  if(id==='mvGo'){const nd=$('mvDate').value,ok=sid(),nk=nd+'_'+type;if(!nd||nd===date||logs[nk]&&has(logs[nk]))return;const u=keep([ok,nk]),l=logs[ok],from=date;
+    l.date=nd;logs[nk]=l;delete logs[ok];prof.ov=prof.ov||{};if(wk(pd(nd).getDay())!==type)prof.ov[nd]=type;else delete prof.ov[nd];
+    if(prof.ov[from]===type)delete prof.ov[from];cache();go(nd);scrollTo(0,0);toast(`${DAY(type).n} moved to ${DAYS[pd(nd).getDay()]} ${nice(nd)}`,u);return}
   if(id==='gjx'){$('gj').close?$('gj').close():$('gj').removeAttribute('open');return}
   if(id==='mShift'||id==='mOk'||id==='mReset'||id==='mLog'){const y=addDays(today(),-1);
     if(id==='mLog'){go(y);scrollTo(0,0);return}
@@ -817,6 +856,11 @@ let wsT=null;
 $('weeks').addEventListener('scroll',()=>{clearTimeout(wsT);wsT=setTimeout(()=>{const w=$('weeks');weekIdx=Math.max(0,Math.min(w.children.length-1,Math.round(w.scrollLeft/(w.clientWidth+12))));wnav()},120)});
 document.addEventListener('change',e=>{const i=e.target;
   if(i.id==='exsel'){exSel=i.value;renderChart();return}
+  if(i.id==='wtype'){const u=keep([]),pt=wk(pd(date).getDay());prof.ov=prof.ov||{};if(i.value===pt)delete prof.ov[date];else prof.ov[date]=i.value;type=i.value;cache();render();
+    toast(i.value===pt?'Back to the plan for this day':`${nice(date)}: ${i.value==='rest'?'Rest day':DAY(i.value).n}, just this once`,u);return}
+  if(i.id==='mvDate'){const nd=i.value,nk=nd+'_'+type,b=$('mvGo'),m=$('mvInfo');const bad=!nd||nd===date||nd>today()||(logs[nk]&&has(logs[nk]));b.disabled=bad;
+    m.textContent=!nd?'':nd===date?'That is the same day.':nd>today()?'That day is still ahead.':logs[nk]&&has(logs[nk])?`${DAYS[pd(nd).getDay()]} ${nice(nd)} already has a ${DAY(type).n} logged. Pick another day.`
+      :`Moves ${DAY(type).n} from ${DAYS[pd(date).getDay()]} ${nice(date)} to ${DAYS[pd(nd).getDay()]} ${nice(nd)}. Only this workout moves. Your plan stays the same.`;return}
   if(i.id==='imGoal'){prof.imGoal=i.value;cache();renderPlan();return}
   if(i.dataset.r==='min'){const t=parseT(i.value);if(t>0)i.value=fmtT(t);return}
   if(i.dataset.rt){const l=cur();l.chk=l.chk||{};const s=new Set(l.chk[i.dataset.rt]||[]),n=+i.dataset.i;i.checked?s.add(n):s.delete(n);l.chk[i.dataset.rt]=[...s].sort((a,b)=>a-b);
@@ -824,6 +868,10 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.tagName==='SELECT'&&(i.dataset.ed||i.dataset.cw)){editField(i);return}
   if(i.dataset.p&&i.tagName==='SELECT'){prof[i.dataset.p]=i.value;cache();renderFood()}
 });
+/* fast typing: Enter/Next jumps to the next field, a filled field is selected so you can type over it */
+document.addEventListener('keydown',e=>{const i=e.target;if(e.key!=='Enter'||!i.dataset||!(i.dataset.e||i.dataset.c))return;e.preventDefault();
+  const all=[...document.querySelectorAll('#day input[data-e],#day input[data-c]')],n=all[all.indexOf(i)+1];n?n.focus():i.blur()});
+document.addEventListener('focusin',e=>{const i=e.target;if(i.dataset&&(i.dataset.e||i.dataset.c)&&i.value)setTimeout(()=>{try{i.select()}catch(x){}},0)});
 document.addEventListener('input',e=>{
   const i=e.target;
   if(i.tagName!=='SELECT'&&(i.dataset.ed||i.dataset.dn||i.id==='cName')){editField(i);return}
@@ -846,7 +894,7 @@ document.addEventListener('input',e=>{
 });
 let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(view==='prog')renderChart();else if(view==='food')renderFood()});ro.observe(document.body);
 
-render();$('status').textContent=Object.keys(logs).length?'Saved on this phone':'Ready';
+type=typeFor(date);render();$('status').textContent=Object.keys(logs).length?'Saved on this phone':'Ready';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('bkup').onclick=()=>{const b=new Blob([JSON.stringify({app:'overload-log',v:2,logs,prof,weights},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='overload-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
@@ -871,7 +919,7 @@ for(const k of (window.OLdeleted||[])){st.T[k]=Date.now();dirty.add(k)}
 let prev={};const snap=()=>{prev={};for(const k in O.logs)prev[k]=js(O.logs[k]);prev._meta=js(meta())};snap();
 let user=null,F=null,db=null,unsub=null,tm=null,first=true;
 const msg=(t,err)=>{const m=g('aMsg');m.textContent=t||'';m.classList.toggle('err',!!err)};
-const status=t=>{g('status').textContent=t};
+const status=t=>{g('status').textContent=t};const hm=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 
 function diff(){
   const now=Date.now();
@@ -884,11 +932,11 @@ window.onCache=()=>{clearTimeout(tm);tm=setTimeout(diff,700)};
 
 async function flush(){
   if(!user||!db||!dirty.size)return;
-  if(!navigator.onLine){status('Saved on this phone, syncs when online');return}
+  if(!navigator.onLine){status('Saved on this phone, waiting for internet to sync');return}
   status('Syncing…');
   const jobs=[...dirty].map(k=>{if(!st.T[k])st.T[k]=Date.now();const t=st.T[k],v=k==='_meta'?js(meta()):js(O.logs[k]);
     return F.setDoc(F.doc(db,'users',user.uid,'d',k),{v,t}).then(()=>{if((st.T[k]||0)<=t)dirty.delete(k)})});
-  try{await Promise.all(jobs);saveSt();status(dirty.size?'Syncing…':'Synced to your account')}
+  try{await Promise.all(jobs);saveSt();status(dirty.size?'Syncing…':'Synced at '+hm())}
   catch(e){saveSt();status('Saved on this phone, sync failed: will retry');setTimeout(flush,15000)}
 }
 
@@ -904,7 +952,7 @@ function onRemote(qs){
   if(first){first=false;for(const k in O.logs)if(!seen.has(k))dirty.add(k);if(!seen.has('_meta')&&(Object.keys(O.logs).length||O.weights.length||O.prof.age||O.prof.height))dirty.add('_meta')}
   if(changed){snap();try{localStorage.setItem(O.LS,JSON.stringify({logs:O.logs,prof:O.prof,weights:O.weights}))}catch(e){}
     const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))O.render()}
-  saveSt();if(dirty.size)flush();else status('Synced to your account');
+  saveSt();if(dirty.size)flush();else status('Synced at '+hm());
 }
 
 function showUser(){
