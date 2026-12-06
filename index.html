@@ -26,7 +26,10 @@ input,select{background:var(--field);border:1px solid var(--line);border-radius:
 .chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 4px}
 .chips button{min-height:52px;padding:4px 2px;border:2px solid var(--line);background:none;border-radius:8px;font-weight:700;font-size:12px;line-height:1.15;cursor:pointer;overflow-wrap:anywhere}
 .chips small{display:block;font-size:11px;font-weight:600;color:var(--grey)}
-.chips .today{border-color:var(--red)}
+.chips .today{border-color:var(--red)}.chips em{display:block;font-style:normal;color:var(--up);font-size:12px;line-height:1}.chips .fut{opacity:.6}
+.wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.wnav span{font-weight:700;font-size:14px;text-align:center}.wnav .btn{min-height:40px;width:44px;padding:0}.wnav .btn:disabled{opacity:.3}
+.ahead{border:2px dashed var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px}#day.future .sets,#day.future .add,#day.future .g3,#day.future .cap,#day.future .notes,#day.future .fin{display:none}
+dialog#bugd{border:0;border-radius:14px;padding:20px;width:min(92vw,420px);background:var(--bg);color:var(--ink)}dialog#bugd::backdrop{background:rgba(0,0,0,.6)}#bugd textarea{min-height:120px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chips button[aria-pressed=true] small{color:inherit}
 .date{display:flex;gap:10px;align-items:center;margin-top:8px}.date input{width:auto}
 .ex{border-top:3px solid var(--ink);padding:14px 0 18px;margin-top:14px}
@@ -83,13 +86,13 @@ dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height
 .gjl{list-style:none;padding:0;margin:16px 0 0}.gjl li{display:grid;grid-template-columns:34px 1fr;gap:4px 8px;border-top:2px solid var(--line);padding:10px 0}.gjl i{font-style:normal;font-size:22px;line-height:1.2;grid-row:span 2}.gjl b{font-size:16px;line-height:1.25}.gjl span{font-size:14px;color:var(--grey)}
 .conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}.conf span{position:absolute;top:-12px;width:8px;height:12px;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}@media (prefers-reduced-motion:reduce){.conf{display:none}}
-.top{position:relative}.top h1{padding-right:84px}#acct{position:absolute;right:0;top:6px;min-height:40px;font-size:14px;padding:0 12px}#acct.in{border-color:var(--up);color:var(--up)}
+.top{position:relative}.top h1{padding-right:128px}.tbtn{position:absolute;right:0;top:6px;display:flex;gap:6px}.tbtn .btn{min-height:40px;font-size:14px;padding:0 12px}#bug{padding:0;width:40px;font-size:18px}#acct.in{border-color:var(--up);color:var(--up)}
 .acct{border:2px solid var(--ink);border-radius:8px;padding:14px;margin-top:12px}.acct .g2{margin-top:8px}.acct .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acct .row .btn{flex:1}
 .gbtn{width:100%;gap:10px;margin-top:8px}.gbtn svg{width:18px;height:18px}.or{text-align:center;font-size:13px;color:var(--grey);margin:10px 0 0}
 .linkb{background:none;border:0;padding:6px 0;color:var(--grey);text-decoration:underline;font-size:14px;cursor:pointer}.amsg{font-size:14px;margin-top:8px;min-height:1.2em}.amsg.err{color:var(--red)}
 </style></head><body>
 <main>
-  <div class="top"><h1>Overload log</h1><div class="todayl" id="today"></div><div class="status" id="status">Loading…</div><button class="btn" id="acct" aria-expanded="false" aria-controls="acctp">Sign in</button></div>
+  <div class="top"><h1>Overload log</h1><div class="todayl" id="today"></div><div class="status" id="status">Loading…</div><div class="tbtn"><button class="btn" id="bug" aria-label="Report a bug" title="Report a bug">🐞</button><button class="btn" id="acct" aria-expanded="false" aria-controls="acctp">Sign in</button></div></div>
   <div class="acct" id="acctp" hidden>
     <div id="aOut">
       <h2>Your log on every device</h2>
@@ -111,6 +114,7 @@ dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height
 
   <section id="v-log">
     <div id="miss"></div>
+    <div class="wnav"><button class="btn" id="cprev" aria-label="Previous week">‹</button><span id="wlab"></span><button class="btn" id="cnext" aria-label="Next week">›</button></div>
     <div class="chips" id="chips"></div>
     <div class="date"><label for="date" class="meta">Session date</label><input type="date" id="date"></div>
     <div id="day"></div>
@@ -155,6 +159,10 @@ dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height
     </div>
   </section>
 </main>
+<dialog id="bugd" aria-labelledby="bugh"><h2 id="bugh">Report a bug 🐞</h2><p class="note" style="margin-top:6px">What went wrong, and what did you expect? Kurt and Claude read these and fix them.</p>
+<label class="f" for="bugt">What happened?</label><textarea id="bugt" maxlength="2000" placeholder="I tapped … and then …"></textarea>
+<p class="note" id="bugi"></p><div class="amsg" id="bugm" role="status"></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bugx" style="flex:1">Cancel</button><button class="btn fin" id="bugs" style="flex:1;margin:0;min-height:44px;font-size:15px">Send</button></div></dialog>
 <dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
 <nav><button data-v="log" aria-pressed="true">Log</button><button data-v="prog" aria-pressed="false">Progress</button><button data-v="food" aria-pressed="false">Food</button></nav>
 <script>
@@ -321,16 +329,41 @@ function finish(){
   const g=$('gj');g.showModal?g.showModal():g.setAttribute('open','');
 }
 
+/* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
+const VER='v9';
+function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
+  const who=window.OLuser&&window.OLuser.email;
+  $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
+  const d=$('bugd');d.showModal?d.showModal():d.setAttribute('open','');$('bugt').focus()}
+async function sendBug(){const t=$('bugt').value.trim(),m=$('bugm');
+  if(t.length<5){m.textContent='Please describe the bug in a few words.';m.classList.add('err');return}
+  if(!window.OLsendBug||!navigator.onLine){m.textContent='No internet right now. Try again when you are online.';m.classList.add('err');return}
+  m.textContent='Sending…';m.classList.remove('err');
+  try{await window.OLsendBug({text:t,ver:VER,screen:view,date,type,ua:navigator.userAgent.slice(0,300),at:new Date().toISOString()});
+    $('bugt').value='';m.textContent='Thanks! Bug sent.';setTimeout(()=>$('bugd').close(),1200)}
+  catch(e){m.textContent='Could not send ('+((e&&e.code)||'error')+'). Try again later.';m.classList.add('err')}}
+
+/* one-time repair (2026-12-06): before day buttons set the date, late entries were saved on Sunday 6 Dec */
+(function(){if(prof.fix1)return;const D='2026-12-06',moved=[];
+  Object.keys(logs).forEach(k=>{const l=logs[k];if(!l||l.date!==D||l.type==='long'||!did(l))return;
+    for(let i=1;i<=6;i++){const nd=addDays(D,-i);if(WEEK[pd(nd).getDay()]!==l.type)continue;const nk=nd+'_'+l.type;
+      if(!logs[nk]){l.date=nd;logs[nk]=l;delete logs[k];moved.push(k)}break}});
+  prof.fix1=1;window.OLdeleted=moved;try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}))}catch(e){}})();
+
 /* ---------- LOG ---------- */
 function renderLog(){
-  const wd=pd(date).getDay();
-  $('chips').innerHTML=ORDER.map(i=>`<button data-d="${i}" aria-pressed="${i===day}"${i===wd?' class="today"':''}><small>${DAYS[i].slice(0,3)}</small>${PLAN[wk(i)].n}</button>`).join('');
+  const mo=monday(date),td=today(),thisMo=monday(td);
+  $('wlab').textContent=(mo===thisMo?'This week':mo===addDays(thisMo,-7)?'Last week':'Week of '+nice(mo))+' · '+nice(mo)+' – '+nice(addDays(mo,6));
+  $('cnext').disabled=mo>=thisMo;
+  $('chips').innerHTML=ORDER.map((i,k)=>{const ds=addDays(mo,k),ok=Object.values(logs).some(l=>l.date===ds&&did(l));
+    return`<button data-d="${k}" aria-pressed="${ds===date}" class="${ds===td?'today':''}${ds>td?' fut':''}" aria-label="${DAYS[i]} ${nice(ds)}, ${PLAN[wk(i)].n}${ok?', logged':''}"><small>${DAYS[i].slice(0,3)} ${pd(ds).getDate()}</small>${PLAN[wk(i)].n}${ok?'<em>✓</em>':''}</button>`}).join('');
+  $('day').classList.toggle('future',date>td);
   $('date').value=date;
   const m=missed(),sh=(+prof.shift||0);
   $('miss').innerHTML=(m?`<div class="alert miss"><b>Yesterday's ${PLAN[m.type].n} is not logged.</b><div class="meta">Missed it? Move your plan by 1 day: you do it today and the rest of the week shifts with it. Forgot to fill it in? Log it now.</div>
     <div class="row"><button class="btn" id="mShift">Move plan 1 day</button><button class="btn" id="mLog">Log yesterday</button><button class="linkb" id="mOk">Skip it</button></div></div>`:'')
     +(sh?`<div class="meta shiftl">Your plan is moved by ${sh} day${sh>1?'s':''}. <button class="linkb" id="mReset">Back to the normal week</button></div>`:'');
-  const p=PLAN[type],l=logs[sid()]||{sets:{},run:{}};let h='';
+  const p=PLAN[type],l=logs[sid()]||{sets:{},run:{}};let h=date>today()?`<div class="ahead"><b>${DAYS[pd(date).getDay()]} ${nice(date)} is still ahead.</b> This is the plan for that day. You can log it once the day is here.</div>`:'';
   if(p.run){
     const s=nextRun(p.run),r=l.run||{},cap=p.run==='easy'?prof.easyCap:prof.longCap;
     const pr=past(x=>x.type===p.run&&+(x.run||{}).km>0)[0];
@@ -473,7 +506,11 @@ function render(){
 }
 document.addEventListener('click',e=>{
   const n=e.target.closest('nav button');if(n){view=n.dataset.v;render();scrollTo(0,0);return}
-  const t=e.target.closest('[data-d]');if(t){day=+t.dataset.d;type=wk(day);render();return}
+  const t=e.target.closest('[data-d]');if(t){date=addDays(monday(date),+t.dataset.d);day=pd(date).getDay();type=wk(day);render();return}
+  if(e.target.id==='cprev'||e.target.id==='cnext'){const n=addDays(date,e.target.id==='cprev'?-7:7);date=n>today()&&e.target.id==='cnext'?today():n;day=pd(date).getDay();type=wk(day);render();return}
+  if(e.target.id==='bug'){openBug();return}
+  if(e.target.id==='bugx'){$('bugd').close();return}
+  if(e.target.id==='bugs'){sendBug();return}
   const a=e.target.closest('[data-add]');if(a){const l=cur(),ex=PLAN[type].ex.find(x=>x.id===a.dataset.add);const s=l.sets[ex.id]=(l.sets[ex.id]||[]);while(s.length<ex.s)s.push({});const lw=[...s].reverse().find(x=>x.w!=null);s.push({w:lw?lw.w:undefined});render();return}
   const tb=e.target.closest('[data-tag]');if(tb){const l=cur(),s=new Set(l.tags||[]),t=tb.dataset.tag;s.has(t)?s.delete(t):s.add(t);l.tags=[...s];tb.setAttribute('aria-pressed',s.has(t));cache();return}
   const id=e.target.id;
@@ -539,6 +576,7 @@ st=st||{uid:null,T:{},dirty:[]};st.T=st.T||{};
 const dirty=new Set(st.dirty||[]);
 const saveSt=()=>{st.dirty=[...dirty];try{localStorage.setItem(SK,JSON.stringify(st))}catch(e){}};
 const meta=()=>({prof:O.prof,weights:O.weights});
+for(const k of (window.OLdeleted||[])){st.T[k]=Date.now();dirty.add(k)}
 let prev={};const snap=()=>{prev={};for(const k in O.logs)prev[k]=js(O.logs[k]);prev._meta=js(meta())};snap();
 let user=null,F=null,db=null,unsub=null,tm=null,first=true;
 const msg=(t,err)=>{const m=g('aMsg');m.textContent=t||'';m.classList.toggle('err',!!err)};
@@ -547,6 +585,7 @@ const status=t=>{g('status').textContent=t};
 function diff(){
   const now=Date.now();
   for(const k in O.logs){const j=js(O.logs[k]);if(prev[k]!==j){prev[k]=j;st.T[k]=now;dirty.add(k)}}
+  for(const k in prev)if(k!=='_meta'&&!(k in O.logs)){delete prev[k];st.T[k]=now;dirty.add(k)}
   const m=js(meta());if(prev._meta!==m){prev._meta=m;st.T._meta=now;dirty.add('_meta')}
   saveSt();flush();
 }
@@ -568,7 +607,7 @@ function onRemote(qs){
   qs.forEach(d=>{const k=d.id,r=d.data();seen.add(k);if(!r||typeof r.t!=='number')return;
     const lt=st.T[k]||0;
     if(r.t>lt){let v;try{v=JSON.parse(r.v)}catch(e){return}
-      if(k==='_meta'){O.prof=Object.assign({},DEF,(v&&v.prof)||{});O.weights=(v&&v.weights)||[]}else O.logs[k]=v;
+      if(k==='_meta'){O.prof=Object.assign({},DEF,(v&&v.prof)||{});O.weights=(v&&v.weights)||[]}else if(v==null)delete O.logs[k];else O.logs[k]=v;
       st.T[k]=r.t;dirty.delete(k);changed=true}
     else if(r.t<lt)dirty.add(k)});
   if(first){first=false;for(const k in O.logs)if(!seen.has(k))dirty.add(k);if(!seen.has('_meta')&&(Object.keys(O.logs).length||O.weights.length||O.prof.age||O.prof.height))dirty.add('_meta')}
@@ -620,7 +659,7 @@ async function start(){
   Au.getRedirectResult(auth).catch(e=>{g('acctp').hidden=false;msg(nice(e),true)});
   Au.onAuthStateChanged(auth,u=>{
     if(unsub){unsub();unsub=null}
-    user=u;showUser();
+    user=u;window.OLuser=u;showUser();
     if(!u){status(Object.keys(O.logs).length?'Saved on this phone':'Ready');return}
     msg('');g('acctp').hidden=true;g('acct').setAttribute('aria-expanded','false');
     if(st.uid!==u.uid){ // first time this account signs in on this device: local data joins the account, older edits lose to the account copy
@@ -629,6 +668,7 @@ async function start(){
     unsub=Fs.onSnapshot(Fs.collection(db,'users',u.uid,'d'),onRemote,e=>status('Saved on this phone, sync paused ('+(e.code||'error')+')'));
   });
   addEventListener('online',flush);
+  window.OLsendBug=d=>Fs.addDoc(Fs.collection(db,'bugs'),Object.assign(d,user?{uid:user.uid,email:user.email||''}:{}));
 }
 start().catch(()=>{g('acct').textContent='Sign in'});
 </script>
