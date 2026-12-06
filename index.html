@@ -112,6 +112,12 @@ tr.now td{font-weight:800}
 .rev{margin:8px 0 4px;font-size:14px}.rev div{margin-top:2px}.wk .day{cursor:pointer}
 .offn{margin-top:6px}
 .rprev{border:2px solid var(--ink);border-radius:8px;padding:12px;margin-top:10px;font-size:15px}.rprev .row{display:flex;gap:8px;margin-top:10px;align-items:center}
+.onb{position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 18px 40px}.onb[hidden]{display:none}.onb>div{max-width:560px;margin:0 auto}
+.onb h1{font:800 clamp(34px,10vw,48px)/1 Archivo;font-stretch:118%}.onb .sub{font-size:17px;margin:10px 0 18px}
+.onb button.oc{display:block;width:100%;text-align:left;background:none;border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;cursor:pointer;color:var(--ink);font:inherit}.onb button.oc:hover,.onb button.oc:focus-visible{border-color:var(--ink)}
+.onb .oc b{display:block;font:800 22px/1.1 Archivo}.onb .oc span{display:block;font-size:15px;margin-top:6px}.onb .oc small{display:block;color:var(--grey);font-size:13px;margin-top:8px}
+.gjq{list-style:none;padding:0;margin:14px 0 0}.gjq li{border-top:1px solid var(--line);padding:10px 0;font-size:15px}.gjq .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.gjq .btn{min-height:40px}
+.addx{border-top:3px solid var(--ink);margin-top:14px;padding-top:6px}
 .miss{margin:12px 0 0}.miss .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.miss .meta{margin-top:4px}.shiftl{margin-top:10px}
 .fin{width:100%;margin-top:18px;min-height:56px;background:var(--ink);color:var(--bg);font-size:18px;border-color:var(--ink)}.fin.done{background:none;color:var(--ink)}
 dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height:86vh;background:var(--bg);color:var(--ink);overflow:hidden auto}dialog#gj::backdrop{background:rgba(0,0,0,.6)}
@@ -124,6 +130,7 @@ dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height
 .gbtn{width:100%;gap:10px;margin-top:8px}.gbtn svg{width:18px;height:18px}.or{text-align:center;font-size:13px;color:var(--grey);margin:10px 0 0}
 .linkb{background:none;border:0;padding:6px 0;color:var(--grey);text-decoration:underline;font-size:14px;cursor:pointer}.amsg{font-size:14px;margin-top:8px;min-height:1.2em}.amsg.err{color:var(--red)}
 </style></head><body>
+<div class="onb" id="onb" hidden><div><h1>Overload log</h1><p class="sub">Pick the plan that fits you. You can change it any time under Plan.</p><div id="onbl"></div><p class="note" style="margin-top:18px">Already use Overload log? <button class="linkb" id="onbIn">Sign in</button></p></div></div>
 <main>
   <div class="top"><h1>Overload log</h1><div class="todayl" id="today"></div><div class="status" id="status">Loading…</div><div class="tbtn"><button class="btn" id="bug" aria-label="Report a bug" title="Report a bug">🐞</button><button class="btn" id="acct" aria-expanded="false" aria-controls="acctp">Sign in</button></div></div>
   <div class="acct" id="acctp" hidden>
@@ -204,7 +211,7 @@ dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height
 <label class="f" for="bugt">What happened?</label><textarea id="bugt" maxlength="2000" placeholder="I tapped … and then …"></textarea>
 <p class="note" id="bugi"></p><div class="amsg" id="bugm" role="status"></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bugx" style="flex:1">Cancel</button><button class="btn fin" id="bugs" style="flex:1;margin:0;min-height:44px;font-size:15px">Send</button></div></dialog>
-<dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
+<dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><ul class="gjq" id="gjq"></ul><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
 <div class="restb" id="restb" role="timer" aria-live="off" hidden><b id="restt">0:00</b><span id="restn">Rest</span><button class="linkb" id="restx">Skip</button></div>
 <div class="toast" id="toast" role="status" hidden><span></span><button class="linkb" id="undo">Undo</button></div>
 <nav><button data-v="log" aria-pressed="true">Log</button><button data-v="prog" aria-pressed="false">Progress</button><button data-v="food" aria-pressed="false">Food</button><button data-v="plan" aria-pressed="false">Plan</button></nav>
@@ -246,7 +253,8 @@ const PROGS={
    pull:{n:'Pull',ex:[
     {id:'pullup',n:'Weighted pull-up',s:2,lo:8,hi:10,inc:2.5,bw:1},
     {id:'chinup',n:'Weighted chin-up',s:2,lo:8,hi:10,inc:2.5,bw:1},
-    {id:'lowrow',n:'Low row',s:4,lo:8,hi:12,inc:2.5}]},
+    {id:'lowrow',n:'Low row',s:4,lo:8,hi:12,inc:2.5},
+    {id:'curl',n:'Bicep curl',s:2,lo:8,hi:12,inc:1}]},
    easy:{n:'Easy run',ex:[{id:'easy',leg:'easy',n:'Easy run, 10 to 12 km',k:'cardio',sp:'run',start:10,step:.5,max:12,cap:'easyCap',chart:'pace',first:'Easy pace, keep the average heart rate under {cap}.'}].concat(ABS)},
    legs:{n:'Legs',ex:[
     {id:'lunge',n:'High lunge',s:3,lo:8,hi:12,inc:2,tag:'Reps per leg'},
@@ -315,6 +323,8 @@ const prog=()=>prof.prog==='custom'&&prof.custom?prof.custom:PROGS[prof.prog]||P
 function buildPlan(){for(const k in PLAN)delete PLAN[k];
   Object.values(PROGS).forEach(p=>Object.assign(PLAN,p.days));
   if(prof.custom&&prof.custom.days)Object.assign(PLAN,prof.custom.days);PLAN.rest=REST;
+  /* exercises you chose to keep after adding them on one day */
+  const ax=prof.addx||{};for(const t in ax)if(PLAN[t]&&ax[t].length)PLAN[t]=Object.assign({},PLAN[t],{ex:PLAN[t].ex.concat(ax[t].filter(x=>!PLAN[t].ex.some(e=>e.id===x.id)))});
   /* your own settings per exercise (rep range, step, rest timer, technique note) sit on top of any schedule */
   const o=prof.exo||{};for(const k in PLAN){const d=PLAN[k];if(d.ex&&d.ex.some(e=>o[e.id]))PLAN[k]=Object.assign({},d,{ex:d.ex.map(e=>o[e.id]?Object.assign({},e,o[e.id]):e)})}}
 const DAY=t=>PLAN[t]||{n:'Workout',ex:[]};
@@ -326,7 +336,7 @@ const kind=ex=>ex.k||'lift';
 const maxOf=ex=>typeof ex.max==='object'?ex.max[prof.imGoal==='half'?'half':'full']:ex.max;
 /* swap an exercise for one day only: l.swap[planId] = {id, n}; its sets live under the swap id, so histories never mix */
 const swapOf=(e,l)=>{const w=l&&l.swap&&l.swap[e.id];return w?Object.assign({},e,{id:w.id,n:w.n,orig:e.id,orign:e.n,bw:0,warm:0,tag:'',how:'',next:''}):e};
-const dayOf=(t,l)=>{const d=DAY(t);return Object.assign({},d,{ex:d.ex.map(e=>swapOf(e,l))})};
+const dayOf=(t,l)=>{const d=DAY(t),x=((l&&l.extra)||[]).filter(a=>!d.ex.some(e=>e.id===a.id));return Object.assign({},d,{ex:d.ex.map(e=>swapOf(e,l)).concat(x)})};
 const slug=n=>'sw-'+(n.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||Math.random().toString(36).slice(2,8));
 const allEx=()=>{const out=[],seen=new Set(),add=e=>{if(!e.warm&&kind(e)!=='routine'&&!seen.has(e.id)){seen.add(e.id);out.push(e)}};prog().week.forEach(t=>DAY(t).ex.forEach(add));
   Object.values(logs).forEach(l=>{if(l.swap)DAY(l.type).ex.forEach(e=>{if(l.swap[e.id]&&hasEx(l,l.swap[e.id].id))add(swapOf(e,l))})});return out};
@@ -511,6 +521,17 @@ function highlights(l){
   out.push(['📅',`${wn} of 7 days done this week`,wn===7?'Perfect week.':'']);
   return out;
 }
+/* after Finish: keep extra sets or added exercises on future days of this kind? */
+function keepQs(l){const d=DAY(l.type),k=l.kept||{},out=[],dn=d.n.replace(/ \+ .*$/,'');
+  d.ex.forEach(e=>{if(e.warm||k[e.id])return;const n=good((l.sets||{})[e.id]).length;if(n>e.s)out.push([e.id,`You did ${n} sets of ${e.n} (plan: ${e.s}). Do ${n} sets on every ${dn} day from now on?`])});
+  (l.extra||[]).forEach(x=>{if(k[x.id]||!good((l.sets||{})[x.id]).length)return;out.push([x.id,`You added ${x.n}. Add it to every ${dn} day from now on?`])});
+  return out.map(([id,q])=>`<li data-kq="${esc(id)}">${esc(q)}<div class="row"><button class="btn" data-keep="${esc(id)}" data-kv="y">Yes, from now on</button><button class="btn" data-keep="${esc(id)}" data-kv="n">Just today</button></div></li>`).join('')}
+function keepAns(id,yes){const l=logs[sid()];if(!l)return;l.kept=l.kept||{};l.kept[id]=yes?'y':'n';const d=DAY(l.type),dn=d.n.replace(/ \+ .*$/,'');let msg='Just today';
+  if(yes){const x=(l.extra||[]).find(a=>a.id===id);
+    if(x){prof.addx=prof.addx||{};const a=prof.addx[l.type]=prof.addx[l.type]||[];const c=Object.assign({},x);delete c.extra;if(!a.some(z=>z.id===id))a.push(c);l.extra=l.extra.filter(a=>a.id!==id);if(!l.extra.length)delete l.extra;msg=`✓ ${x.n} is now part of every ${dn} day`}
+    else{const e=d.ex.find(z=>z.id===id),n=good((l.sets||{})[id]).length;prof.exo=prof.exo||{};prof.exo[id]=Object.assign({},prof.exo[id]||{},{s:n});msg=`✓ ${e?e.n:''}: ${n} sets from now on`}
+    buildPlan()}
+  cache();const li=document.querySelector(`[data-kq="${CSS.escape(id)}"]`);if(li)li.textContent=msg}
 function finish(){
   const bad=Object.keys(badT).find(k=>k.startsWith(sid()+'|'));if(bad){$('status').textContent='Fix the run time first: '+TERR;const f=$('min-'+bad.slice(sid().length+1));if(f){f.focus();f.scrollIntoView({block:'center'})}return}
   const l=logs[sid()];if(!did(l)){$('status').textContent='Log at least one set, run or exercise first';return}
@@ -518,6 +539,7 @@ function finish(){
   const p=DAY(l.type),hl=highlights(l),big=hl.filter(x=>!['📅','↑','⭐'].includes(x[0])).length;
   $('gjh').textContent=big?'Great job!':'Good work!';
   $('gjsub').textContent=`${p.n}${/run|ride|day|rest/i.test(p.n)?'':' day'} done${l.date!==today()?' ('+nice(l.date)+')':''}.${big?'':' You showed up and did the work. Beat it next time.'}`;
+  $('gjq').innerHTML=keepQs(l);
   $('gjl').innerHTML=hl.map(([i,t,s])=>`<li><i aria-hidden="true">${i}</i><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</li>`).join('');
   const C=['var(--red)','var(--ink)','var(--up)','#ffb400'];
   $('conf').innerHTML=big?Array.from({length:44},(_,k)=>`<span style="left:${Math.random()*100}%;background:${C[k%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s"></span>`).join(''):'';
@@ -525,7 +547,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v14';
+const VER='v15';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -573,7 +595,7 @@ function exHtml(ex,l){
   const pr=off(l)?null:past(x=>hasEx(x,ex.id)&&!off(x))[0],kgcol=k==='lift',unit=k==='hold'?'seconds':'reps';
   const rng=ex.lo===ex.hi?ex.lo:ex.lo+'–'+ex.hi;
   return`<div class="ex"><h2>${esc(ex.n)}${ex.tag?` <span class="tag">${esc(ex.tag)}</span>`:''}${howB(ex)}<span data-chk="${esc(ex.id)}" style="margin-left:auto">${pr&&!ex.warm?liveChk(ex,sets,pr.sets[ex.id]):''}</span></h2>${howT(ex)}
-    <div class="meta">${ex.s} × ${rng}${k==='hold'?' s':''}${ex.warm?', bodyweight':ex.bw?', added weight':k!=='lift'?', bodyweight':''}${ex.orig?` · instead of ${esc(ex.orign)}, just today <button class="swl" data-unswap="${esc(ex.orig)}">Undo swap</button>`:ex.warm?'':`<button class="swl" data-swap="${esc(ex.id)}">Swap for today</button><button class="swl" data-set="${esc(ex.id)}">Settings</button>`}${ex.rest&&!ex.warm?` · rest ${fmtT(ex.rest/60)}`:''}</div><div data-swf="${esc(ex.orig||ex.id)}"></div>
+    <div class="meta">${ex.s} × ${rng}${k==='hold'?' s':''}${ex.warm?', bodyweight':ex.bw?', added weight':k!=='lift'?', bodyweight':''}${ex.orig?` · instead of ${esc(ex.orign)}, just today <button class="swl" data-unswap="${esc(ex.orig)}">Undo swap</button>`:ex.extra?` · added today <button class="swl" data-rmx="${esc(ex.id)}">Remove</button>`:ex.warm?'':`<button class="swl" data-swap="${esc(ex.id)}">Swap for today</button><button class="swl" data-set="${esc(ex.id)}">Settings</button>`}${ex.rest&&!ex.warm?` · rest ${fmtT(ex.rest/60)}`:''}</div><div data-swf="${esc(ex.orig||ex.id)}"></div>
     ${ex.warm?`<div class="next"><div class="big">${s.big}</div><div class="why">${esc(s.why)}</div></div>`:`<div class="plan3">
       <div><span>Last time</span><b>${s.last?esc(setsTxt(ex,s.last)):'–'}</b><i>${s.last?sum(s.last.map(x=>x.r))+(k==='hold'?' s':' reps'):'Not logged yet'}</i></div>
       <div class="goal"><span>Goal today</span><b>${s.tgt?esc(setsTxt(ex,s.tgt.map(r=>({w:s.w,r})))):esc(s.big)}</b><i>${s.tgt?sum(s.tgt)+(k==='hold'?' s':' reps'):''}</i></div>
@@ -645,6 +667,7 @@ function renderLog(){
   h=`<div class="wsel"><label for="wtype" class="meta">Workout</label><select id="wtype">${opts.map(t=>`<option value="${esc(t)}"${t===type?' selected':''}>${esc(t==='rest'?'Rest day':DAY(t).n)}${t===pt?' (plan)':''}</option>`).join('')}</select></div>`+h;
   if(p.ex.length&&date<=td&&(has(l)||date===td))h+=`<div class="todo"><b id="todoN">${todoTxt(p,l)}</b><button class="btn" id="cont"${todoLeft(p,l)?'':' hidden'}>Continue ›</button></div>`;
   h+=p.ex.map(ex=>exHtml(ex,l).replace('<div class="ex"',`<div class="ex" data-exc="${esc(ex.id)}"`)).join('');
+  if(!p.rest&&date<=td)h+=`<div class="addx"><button class="add" id="addx">+ Add an exercise for today</button><div id="addxf"></div></div>`;
   const tg=l.tags||[];
   h+=`<div class="notes"><h2>How did it go?</h2><div class="tags">${TAGS.map(t=>`<button data-tag="${t}" aria-pressed="${tg.includes(t)}">${t}</button>`).join('')}</div>
     ${off(l)?`<div class="meta offn">Marked ${esc((l.tags||[]).filter(t=>OFF.includes(t)).join(', '))}: this day gets no arrows, and next time's goals come from your last normal session.</div>`:''}<label class="f" for="note">Notes for this day</label><textarea id="note" placeholder="Why it felt good or bad, pain, illness, sleep…">${esc(l.note||'')}</textarea></div>
@@ -836,6 +859,11 @@ function editorHtml(c){const ids=Object.keys(c.days);
   <h3>Your training days</h3>${ids.map(id=>{const dd=c.days[id];return`<div class="eday"><div class="hd"><input data-dn="${esc(id)}" value="${esc(dd.n)}" aria-label="Day name"><button class="linkb" data-ddel="${esc(id)}">Delete day</button></div>${dd.ex.map((e,i)=>exEdit(esc(id),i,e)).join('')}<button class="add" data-exadd="${esc(id)}">+ Add exercise</button></div>`}).join('')}
   <button class="btn" id="cAddDay" style="width:100%;margin-top:12px">+ Add a training day</button>
   <p class="note">Changes save as you type. Pick a day in "Your week" to put it in your schedule, or Rest.</p>`}
+/* first start: pick a plan, then straight to today's workout */
+function renderOnb(){const show=!Object.keys(logs).length&&!prof.prog&&!prof.onb;$('onb').hidden=!show;if(!show)return;
+  const wl=k=>ORDER.map(d=>{const t=PROGS[k].week[d]||'rest';return DAYS[d].slice(0,3)+' '+(t==='rest'?'rest':(DAY(t).s||DAY(t).n))}).join(' · ');
+  $('onbl').innerHTML=['basic','iron','home'].map(k=>`<button class="oc" data-onb="${k}"><b>${PNAMES[k]}</b><span>${esc(PROGS[k].desc)}</span><small>${esc(wl(k))}</small></button>`).join('')
+   +`<button class="oc" data-onb="own"><b>Make your own</b><span>Name your days, pick your exercises, add rest days.</span></button>`}
 function renderPlan(){
   $('tabs').innerHTML=[['prog','Progress'],['food','Food']].map(([v,n])=>`<button data-tab="${v}" aria-pressed="${!(prof.hide||[]).includes(v)}">${n}</button>`).join('');
   const cu=prof.custom&&prof.prog==='custom'?'custom':(prof.prog in PROGS?prof.prog:'basic'),p=prog();
@@ -873,7 +901,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===view);b.hidden=hid.includes(b.dataset.v)});
   document.querySelector('nav').style.gridTemplateColumns=`repeat(${4-hid.filter(v=>v==='prog'||v==='food').length},1fr)`;
   ['log','prog','food','plan'].forEach(v=>$('v-'+v).hidden=v!==view);
-  hdr();
+  hdr();renderOnb();
   if(view==='log')renderLog();else if(view==='prog'){renderWeeks();renderChart()}else if(view==='food')renderFood();else renderPlan();
 }
 const go=d=>{date=d;day=pd(date).getDay();type=typeFor(date);render()};
@@ -891,16 +919,17 @@ document.addEventListener('click',e=>{
   const es=e.target.closest('[data-set]');if(es){const id=es.dataset.set,ex=DAY(type).ex.find(x=>x.id===id),box=document.querySelector(`[data-swf="${CSS.escape(id)}"]`);if(!ex||!box)return;
     if(box.querySelector('.exset')){box.innerHTML='';return}
     const k=kind(ex),sel=(i,o,v)=>`<select id="${i}">${o.map(([a,b])=>`<option value="${a}"${String(v??'')===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
-    box.innerHTML=`<div class="exset"><div class="g2"><div><label class="f" for="es-lo">${k==='hold'?'Seconds':'Reps'} from</label><input id="es-lo" inputmode="numeric" value="${ex.lo}"></div><div><label class="f" for="es-hi">to</label><input id="es-hi" inputmode="numeric" value="${ex.hi}"></div></div>
+    box.innerHTML=`<div class="exset"><div class="g3"><div><label class="f" for="es-s">Sets</label><input id="es-s" inputmode="numeric" value="${ex.s}"></div><div><label class="f" for="es-lo">${k==='hold'?'Seconds':'Reps'} from</label><input id="es-lo" inputmode="numeric" value="${ex.lo}"></div><div><label class="f" for="es-hi">to</label><input id="es-hi" inputmode="numeric" value="${ex.hi}"></div></div>
       ${k==='lift'?`<div class="g2"><div><label class="f" for="es-inc">Weight step (kg)</label><input id="es-inc" inputmode="decimal" value="${fmt(ex.inc)}"></div><div><label class="f" for="es-per">Weight is</label>${sel('es-per',[['','Total'],['hand','Per hand']],ex.per)}</div></div>`:''}
       <div class="g2">${k==='hold'?'':`<div><label class="f" for="es-side">Reps are</label>${sel('es-side',[['','Total'],['side','Per side']],ex.side)}</div>`}<div><label class="f" for="es-rest">Rest timer</label>${sel('es-rest',[['0','Off'],['60','1:00'],['90','1:30'],['120','2:00'],['150','2:30'],['180','3:00'],['240','4:00']],ex.rest||0)}</div></div>
       <label class="f" for="es-tip">Technique note (stays above the sets)</label><input id="es-tip" maxlength="120" placeholder="e.g. Pause on the chest" value="${esc(ex.tip||'')}">
       <div class="row"><button class="btn" data-setgo="${esc(id)}">Save</button><button class="linkb" data-set="${esc(id)}">Cancel</button></div><div class="meta" id="es-err"></div></div>`;return}
   const sgo=e.target.closest('[data-setgo]');if(sgo){const id=sgo.dataset.setgo,ex=DAY(type).ex.find(x=>x.id===id);if(!ex)return;const v=i=>$(i)?$(i).value.trim():'';
-    const lo=parseInt(v('es-lo')),hi=parseInt(v('es-hi')),inc=$('es-inc')?+v('es-inc').replace(',','.'):null;
+    const sn=parseInt(v('es-s')),lo=parseInt(v('es-lo')),hi=parseInt(v('es-hi')),inc=$('es-inc')?+v('es-inc').replace(',','.'):null;
+    if(!(sn>=1&&sn<=12)){$('es-err').textContent='Sets: a number from 1 to 12.';return}
     if(!(lo>0&&hi>=lo&&hi<=600)){$('es-err').textContent='Check the range: the first number has to be the smaller one.';return}
     if(inc!==null&&!(inc>0&&inc<=50)){$('es-err').textContent='Weight step: a number like 2.5 or 1.25.';return}
-    const old=JSON.stringify(prof.exo||{});prof.exo=prof.exo||{};const o={lo,hi,rest:+v('es-rest')||0,tip:v('es-tip').slice(0,120)};if(inc!==null){o.inc=inc;o.per=v('es-per')}if($('es-side'))o.side=v('es-side');
+    const old=JSON.stringify(prof.exo||{});prof.exo=prof.exo||{};const o={s:sn,lo,hi,rest:+v('es-rest')||0,tip:v('es-tip').slice(0,120)};if(inc!==null){o.inc=inc;o.per=v('es-per')}if($('es-side'))o.side=v('es-side');
     prof.exo[id]=o;buildPlan();cache();renderLog();toast(`${ex.n}: settings saved`,()=>{prof.exo=JSON.parse(old);buildPlan();cache();renderLog()});return}
   const sw=e.target.closest('[data-swap]');if(sw){const id=sw.dataset.swap,box=document.querySelector(`[data-swf="${CSS.escape(id)}"]`);if(!box)return;
     const names=[...new Set(Object.values(logs).filter(l=>l.swap&&l.swap[id]).map(l=>l.swap[id].n))];
@@ -921,6 +950,17 @@ document.addEventListener('click',e=>{
     ri.dispatchEvent(new Event('input',{bubbles:true}));if(ri.value&&ex.rest>0)startRest(ex.rest,ex.n);return}
   const a=e.target.closest('[data-add]');if(a){const l=cur(),ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===a.dataset.add);if(!ex)return;l.sets=l.sets||{};const s=l.sets[ex.id]=(l.sets[ex.id]||[]);while(s.length<ex.s)s.push({});const lw=[...s].reverse().find(x=>x.w!=null);s.push({w:lw?lw.w:undefined});render();return}
   const tb=e.target.closest('[data-tag]');if(tb){const l=cur(),s=new Set(l.tags||[]),tg=tb.dataset.tag;s.has(tg)?s.delete(tg):s.add(tg);l.tags=[...s];cache();if(OFF.includes(tg)){const y=scrollY;renderLog();scrollTo(0,y)}else tb.setAttribute('aria-pressed',s.has(tg));return}
+  const kp=e.target.closest('[data-keep]');if(kp){keepAns(kp.dataset.keep,kp.dataset.kv==='y');return}
+  if(id==='addx'){const f=$('addxf');if(f.innerHTML){f.innerHTML='';return}f.innerHTML=`<div class="swf"><input id="axn" aria-label="Exercise name" placeholder="e.g. Bicep curl" autocomplete="off" maxlength="40"><select id="axk" aria-label="Type"><option value="lift">Weights</option><option value="reps">Bodyweight</option></select><button class="btn" id="axgo">Add</button></div>`;$('axn').focus();return}
+  if(id==='axgo'){const n=$('axn').value.trim().slice(0,40);if(!n){$('axn').focus();return}const l=cur(),u=keep([sid()]),k=$('axk').value,xid=slug(n);
+    if(dayOf(type,l).ex.some(e=>e.id===xid)){$('status').textContent=`${n} is already in this workout`;return}
+    l.extra=l.extra||[];l.extra.push(k==='lift'?{id:xid,n,s:3,lo:8,hi:12,inc:2.5,extra:1}:{id:xid,n,k:'reps',s:3,lo:8,hi:15,extra:1});cache();renderLog();
+    const c=document.querySelector(`[data-exc="${CSS.escape(xid)}"]`);c&&c.scrollIntoView({block:'start'});toast(`${n} added, just today`,u);return}
+  const rmx=e.target.closest('[data-rmx]');if(rmx){const l=logs[sid()],xid=rmx.dataset.rmx;if(!l||!l.extra)return;const u=keep([sid()]);l.extra=l.extra.filter(a=>a.id!==xid);if(!l.extra.length)delete l.extra;if(l.sets)delete l.sets[xid];cache();renderLog();toast('Exercise removed',u);return}
+  const ob=e.target.closest('[data-onb]');if(ob){const k=ob.dataset.onb;prof.onb=1;prof.shift=0;prof.progSince=today();
+    if(k==='own'){prof.custom=emptyProg();prof.prog='custom';view='plan';buildPlan();cache();go(today());$('pedit').scrollIntoView();return}
+    prof.prog=k;view='log';buildPlan();cache();go(today());scrollTo(0,0);return}
+  if(id==='onbIn'){prof.onb=1;cache();render();$('acct').click();return}
   const u=e.target.closest('[data-use]');if(u){prof.prog=u.dataset.use;prof.shift=0;prof.progSince=today();buildPlan();go(date);cache();$('status').textContent=`Schedule: ${prog().n}`;return}
   const nw=e.target.closest('[data-new]');if(nw){if(prof.custom&&!confirm('Replace your own schedule with a new one? Your logged history stays.'))return;
     prof.custom=nw.dataset.new==='empty'?emptyProg():copyProg(nw.dataset.new);prof.prog='custom';prof.shift=0;prof.progSince=today();buildPlan();type=typeFor(date);cache();renderPlan();$('pedit').scrollIntoView({behavior:'smooth'});return}
@@ -975,7 +1015,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.p&&i.tagName==='SELECT'){prof[i.dataset.p]=i.value;cache();renderFood()}
 });
 /* fast typing: Enter/Next jumps to the next field, a filled field is selected so you can type over it */
-document.addEventListener('keydown',e=>{const i=e.target;if(i.id==='swn'&&e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-swgo]');b&&b.click();return}if(e.key!=='Enter'||!i.dataset||!(i.dataset.e||i.dataset.c))return;e.preventDefault();
+document.addEventListener('keydown',e=>{const i=e.target;if(i.id==='axn'&&e.key==='Enter'){e.preventDefault();$('axgo').click();return}if(i.id==='swn'&&e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-swgo]');b&&b.click();return}if(e.key!=='Enter'||!i.dataset||!(i.dataset.e||i.dataset.c))return;e.preventDefault();
   const all=[...document.querySelectorAll('#day input[data-e],#day input[data-c]')],n=all[all.indexOf(i)+1];n?n.focus():i.blur()});
 document.addEventListener('focusin',e=>{const i=e.target;if(i.dataset&&(i.dataset.e||i.dataset.c)&&i.value)setTimeout(()=>{try{i.select()}catch(x){}},0)});
 document.addEventListener('input',e=>{
