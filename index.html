@@ -76,16 +76,38 @@ tr.now td{font-weight:800}
 .alert{border:2px solid var(--red);border-radius:8px;padding:12px;margin-top:12px;font-size:15px}
 .tip{font-size:15px;margin-top:10px}
 [hidden]{display:none!important}
+.top{position:relative}.top h1{padding-right:84px}#acct{position:absolute;right:0;top:6px;min-height:40px;font-size:14px;padding:0 12px}#acct.in{border-color:var(--up);color:var(--up)}
+.acct{border:2px solid var(--ink);border-radius:8px;padding:14px;margin-top:12px}.acct .g2{margin-top:8px}.acct .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acct .row .btn{flex:1}
+.gbtn{width:100%;gap:10px;margin-top:8px}.gbtn svg{width:18px;height:18px}.or{text-align:center;font-size:13px;color:var(--grey);margin:10px 0 0}
+.linkb{background:none;border:0;padding:6px 0;color:var(--grey);text-decoration:underline;font-size:14px;cursor:pointer}.amsg{font-size:14px;margin-top:8px;min-height:1.2em}.amsg.err{color:var(--red)}
 </style></head><body>
 <main>
-  <div class="top"><h1>Overload log</h1><div class="todayl" id="today"></div><div class="status" id="status">Loading…</div></div>
+  <div class="top"><h1>Overload log</h1><div class="todayl" id="today"></div><div class="status" id="status">Loading…</div><button class="btn" id="acct" aria-expanded="false" aria-controls="acctp">Sign in</button></div>
+  <div class="acct" id="acctp" hidden>
+    <div id="aOut">
+      <h2>Your log on every device</h2>
+      <p class="note" style="margin-top:6px">Sign in and your log, food settings and weigh-ins are saved to your account. Sign in with the same account on your phone, tablet or computer and you see the same log.</p>
+      <button class="btn gbtn" id="aG"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continue with Google</button>
+      <p class="or">or with email</p>
+      <div class="g2"><div><label class="f" for="aE">Email</label><input id="aE" type="email" autocomplete="email" inputmode="email"></div><div><label class="f" for="aP">Password</label><input id="aP" type="password" autocomplete="current-password" minlength="6"></div></div>
+      <div class="row"><button class="btn" id="aIn">Sign in</button><button class="btn" id="aNew">Create account</button></div>
+      <button class="linkb" id="aReset">Forgot password?</button>
+    </div>
+    <div id="aIn2" hidden>
+      <h2>Signed in</h2>
+      <p style="margin:6px 0 0" id="aWho"></p>
+      <p class="note" style="margin-top:6px">Your log syncs to every device where you sign in with this account. It also keeps working without internet and syncs when you are back online.</p>
+      <div class="row"><button class="btn" id="aOutB">Sign out</button></div>
+    </div>
+    <div class="amsg" id="aMsg" role="status"></div>
+  </div>
 
   <section id="v-log">
     <div class="chips" id="chips"></div>
     <div class="date"><label for="date" class="meta">Session date</label><input type="date" id="date"></div>
     <div id="day"></div>
     <div class="bk"><button class="btn" id="bkup">Save backup file</button><label class="btn">Restore backup<input type="file" id="rest" accept=".json,application/json"></label></div>
-    <p class="note">Your log is saved on this phone only, so save a backup file now and then. Weights in kg. For pull-ups, chin-ups, dips and leg raises, enter the added weight (0 = bodyweight).</p>
+    <p class="note">Sign in (top right) to keep your log on all your devices. Without signing in it is saved on this phone only, so save a backup file now and then. Weights in kg. For pull-ups, chin-ups, dips and leg raises, enter the added weight (0 = bodyweight).</p>
   </section>
 
   <section id="v-prog" hidden>
@@ -168,7 +190,7 @@ let date=today(),day=new Date().getDay(),type=WEEK[day],view='log',mode='each',e
 const sid=()=>date+'_'+type;
 const LS='overload-log-v1';
 try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c){logs=c.logs||{};prof=Object.assign(prof,c.prof||{});weights=c.weights||[]}}catch(e){}
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}));$('status').textContent='Saved on this phone'}catch(e){$('status').textContent='Could not save: phone storage is blocked'}};
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}));$('status').textContent='Saved on this phone';window.onCache&&window.onCache()}catch(e){$('status').textContent='Could not save: phone storage is blocked'}};
 
 const good=sets=>(sets||[]).filter(s=>s.r>0);
 const bw=()=>weights.length?weights[weights.length-1].kg:0;
@@ -413,6 +435,113 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('bkup').onclick=()=>{const b=new Blob([JSON.stringify({app:'overload-log',v:2,logs,prof,weights},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='overload-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('rest').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='overload-log')throw 0;Object.assign(logs,d.logs||{});prof=Object.assign(prof,d.prof||{});(d.weights||[]).forEach(w=>{if(!weights.find(x=>x.d===w.d))weights.push(w)});weights.sort((a,b)=>a.d.localeCompare(b.d));cache();render();$('status').textContent='Backup restored'}catch(x){$('status').textContent='That file is not an Overload backup'}e.target.value=''};
+window.OL={get logs(){return logs},get prof(){return prof},set prof(v){prof=v},get weights(){return weights},set weights(v){weights=v},LS,render:()=>render()};
 }
+</script>
+<script type="module">
+// Account + sync: Firebase Auth (email/password, Google) and Firestore users/{uid}/d/{key} = {v: JSON text, t: edit time}.
+// The phone copy (localStorage) stays the main copy; every change is pushed, newer changes from other devices are pulled.
+const FB='https://www.gstatic.com/firebasejs/13.4.0/';
+const CFG={apiKey:"AIzaSyBHy9zx7azCGk9Nv7EVaitbh3-DvYqr8VA",authDomain:"overload-log-73ea5.firebaseapp.com",projectId:"overload-log-73ea5",storageBucket:"overload-log-73ea5.firebasestorage.app",messagingSenderId:"413341279824",appId:"1:413341279824:web:28bd4ac30709a50bc15355"};
+const O=window.OL;
+const SK='overload-sync-v1',DEF={easyCap:150,longCap:160,goal:'muscle',job:'desk'};
+const g=id=>document.getElementById(id),js=o=>JSON.stringify(o===undefined?null:o);
+let st;try{st=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
+st=st||{uid:null,T:{},dirty:[]};st.T=st.T||{};
+const dirty=new Set(st.dirty||[]);
+const saveSt=()=>{st.dirty=[...dirty];try{localStorage.setItem(SK,JSON.stringify(st))}catch(e){}};
+const meta=()=>({prof:O.prof,weights:O.weights});
+let prev={};const snap=()=>{prev={};for(const k in O.logs)prev[k]=js(O.logs[k]);prev._meta=js(meta())};snap();
+let user=null,F=null,db=null,unsub=null,tm=null,first=true;
+const msg=(t,err)=>{const m=g('aMsg');m.textContent=t||'';m.classList.toggle('err',!!err)};
+const status=t=>{g('status').textContent=t};
+
+function diff(){
+  const now=Date.now();
+  for(const k in O.logs){const j=js(O.logs[k]);if(prev[k]!==j){prev[k]=j;st.T[k]=now;dirty.add(k)}}
+  const m=js(meta());if(prev._meta!==m){prev._meta=m;st.T._meta=now;dirty.add('_meta')}
+  saveSt();flush();
+}
+window.onCache=()=>{clearTimeout(tm);tm=setTimeout(diff,700)};
+
+async function flush(){
+  if(!user||!db||!dirty.size)return;
+  if(!navigator.onLine){status('Saved on this phone, syncs when online');return}
+  status('Syncing…');
+  const jobs=[...dirty].map(k=>{if(!st.T[k])st.T[k]=Date.now();const t=st.T[k],v=k==='_meta'?js(meta()):js(O.logs[k]);
+    return F.setDoc(F.doc(db,'users',user.uid,'d',k),{v,t}).then(()=>{if((st.T[k]||0)<=t)dirty.delete(k)})});
+  try{await Promise.all(jobs);saveSt();status(dirty.size?'Syncing…':'Synced to your account')}
+  catch(e){saveSt();status('Saved on this phone, sync failed: will retry');setTimeout(flush,15000)}
+}
+
+function onRemote(qs){
+  if(first&&qs.metadata.fromCache)return;
+  let changed=false;const seen=new Set();
+  qs.forEach(d=>{const k=d.id,r=d.data();seen.add(k);if(!r||typeof r.t!=='number')return;
+    const lt=st.T[k]||0;
+    if(r.t>lt){let v;try{v=JSON.parse(r.v)}catch(e){return}
+      if(k==='_meta'){O.prof=Object.assign({},DEF,(v&&v.prof)||{});O.weights=(v&&v.weights)||[]}else O.logs[k]=v;
+      st.T[k]=r.t;dirty.delete(k);changed=true}
+    else if(r.t<lt)dirty.add(k)});
+  if(first){first=false;for(const k in O.logs)if(!seen.has(k))dirty.add(k);if(!seen.has('_meta')&&(Object.keys(O.logs).length||O.weights.length||O.prof.age||O.prof.height))dirty.add('_meta')}
+  if(changed){snap();try{localStorage.setItem(O.LS,JSON.stringify({logs:O.logs,prof:O.prof,weights:O.weights}))}catch(e){}
+    const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))O.render()}
+  saveSt();if(dirty.size)flush();else status('Synced to your account');
+}
+
+function showUser(){
+  const b=g('acct');
+  g('aOut').hidden=!!user;g('aIn2').hidden=!user;
+  b.textContent=user?'Synced':'Sign in';b.classList.toggle('in',!!user);
+  if(user)g('aWho').textContent='Signed in as '+(user.email||user.displayName||'you');
+}
+
+const nice=e=>{const c=(e&&e.code)||'';return({
+ 'auth/invalid-email':'That email address does not look right.',
+ 'auth/missing-password':'Type a password.',
+ 'auth/weak-password':'Use a password of at least 6 characters.',
+ 'auth/email-already-in-use':'This email already has an account. Tap Sign in instead.',
+ 'auth/invalid-credential':'Email or password is wrong.',
+ 'auth/wrong-password':'Email or password is wrong.',
+ 'auth/user-not-found':'No account with this email yet. Tap Create account.',
+ 'auth/too-many-requests':'Too many tries. Wait a minute and try again.',
+ 'auth/network-request-failed':'No internet connection.',
+ 'auth/popup-closed-by-user':'',
+ 'auth/cancelled-popup-request':''
+}[c]??('Something went wrong ('+(c||e.message||'unknown')+').'))};
+
+g('acct').onclick=()=>{const p=g('acctp'),o=p.hidden;p.hidden=!o;g('acct').setAttribute('aria-expanded',o);if(o&&!F)msg('Sign-in needs an internet connection.',true)};
+
+async function start(){
+  const [A,Au,Fs]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
+  const app=A.initializeApp(CFG),auth=Au.getAuth(app);F=Fs;db=Fs.getFirestore(app);
+  const busy=async(fn,ok)=>{msg('…');try{await fn();msg(ok||'')}catch(e){msg(nice(e),true)}};
+  const ep=()=>[g('aE').value.trim(),g('aP').value];
+  g('aIn').onclick=()=>busy(()=>Au.signInWithEmailAndPassword(auth,...ep()));
+  g('aNew').onclick=()=>busy(()=>Au.createUserWithEmailAndPassword(auth,...ep()));
+  g('aReset').onclick=()=>{const e=g('aE').value.trim();if(!e){msg('Type your email first, then tap Forgot password.',true);return}
+    busy(()=>Au.sendPasswordResetEmail(auth,e),'Check your email for a link to set a new password.')};
+  g('aG').onclick=()=>busy(async()=>{const p=new Au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+    try{await Au.signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))await Au.signInWithRedirect(auth,p);else throw e}});
+  g('aOutB').onclick=async()=>{
+    if(dirty.size){await flush();if(dirty.size&&!confirm('Some changes are not synced yet (no internet?). Sign out anyway and lose them on this phone?'))return}
+    await Au.signOut(auth);
+    try{localStorage.removeItem(O.LS);localStorage.removeItem(SK)}catch(e){}
+    location.reload();
+  };
+  Au.getRedirectResult(auth).catch(e=>{g('acctp').hidden=false;msg(nice(e),true)});
+  Au.onAuthStateChanged(auth,u=>{
+    if(unsub){unsub();unsub=null}
+    user=u;showUser();
+    if(!u){status(Object.keys(O.logs).length?'Saved on this phone':'Ready');return}
+    msg('');g('acctp').hidden=true;g('acct').setAttribute('aria-expanded','false');
+    if(st.uid!==u.uid){ // first time this account signs in on this device: local data joins the account, older edits lose to the account copy
+      st.uid=u.uid;st.T={};dirty.clear();saveSt()}
+    first=true;
+    unsub=Fs.onSnapshot(Fs.collection(db,'users',u.uid,'d'),onRemote,e=>status('Saved on this phone, sync paused ('+(e.code||'error')+')'));
+  });
+  addEventListener('online',flush);
+}
+start().catch(()=>{g('acct').textContent='Sign in'});
 </script>
 </body></html>
