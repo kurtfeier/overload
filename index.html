@@ -76,6 +76,13 @@ tr.now td{font-weight:800}
 .alert{border:2px solid var(--red);border-radius:8px;padding:12px;margin-top:12px;font-size:15px}
 .tip{font-size:15px;margin-top:10px}
 [hidden]{display:none!important}
+.miss{margin:12px 0 0}.miss .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.miss .meta{margin-top:4px}.shiftl{margin-top:10px}
+.fin{width:100%;margin-top:18px;min-height:56px;background:var(--ink);color:var(--bg);font-size:18px;border-color:var(--ink)}.fin.done{background:none;color:var(--ink)}
+dialog#gj{border:0;border-radius:14px;padding:0;width:min(92vw,420px);max-height:86vh;background:var(--bg);color:var(--ink);overflow:hidden auto}dialog#gj::backdrop{background:rgba(0,0,0,.6)}
+.gjin{padding:24px 20px 20px;position:relative}.gjbig{font:800 46px/1 Archivo;font-stretch:118%;color:var(--red)}.gjsub{font-weight:700;margin-top:6px}
+.gjl{list-style:none;padding:0;margin:16px 0 0}.gjl li{display:grid;grid-template-columns:34px 1fr;gap:4px 8px;border-top:2px solid var(--line);padding:10px 0}.gjl i{font-style:normal;font-size:22px;line-height:1.2;grid-row:span 2}.gjl b{font-size:16px;line-height:1.25}.gjl span{font-size:14px;color:var(--grey)}
+.conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}.conf span{position:absolute;top:-12px;width:8px;height:12px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}@media (prefers-reduced-motion:reduce){.conf{display:none}}
 .top{position:relative}.top h1{padding-right:84px}#acct{position:absolute;right:0;top:6px;min-height:40px;font-size:14px;padding:0 12px}#acct.in{border-color:var(--up);color:var(--up)}
 .acct{border:2px solid var(--ink);border-radius:8px;padding:14px;margin-top:12px}.acct .g2{margin-top:8px}.acct .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acct .row .btn{flex:1}
 .gbtn{width:100%;gap:10px;margin-top:8px}.gbtn svg{width:18px;height:18px}.or{text-align:center;font-size:13px;color:var(--grey);margin:10px 0 0}
@@ -103,6 +110,7 @@ tr.now td{font-weight:800}
   </div>
 
   <section id="v-log">
+    <div id="miss"></div>
     <div class="chips" id="chips"></div>
     <div class="date"><label for="date" class="meta">Session date</label><input type="date" id="date"></div>
     <div id="day"></div>
@@ -147,6 +155,7 @@ tr.now td{font-weight:800}
     </div>
   </section>
 </main>
+<dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
 <nav><button data-v="log" aria-pressed="true">Log</button><button data-v="prog" aria-pressed="false">Progress</button><button data-v="food" aria-pressed="false">Food</button></nav>
 <script>
 {
@@ -170,6 +179,7 @@ const PLAN={
   {id:'calf',n:'Calf raise',s:3,lo:10,hi:15,inc:2.5}]},
  long:{n:'Long run',run:'long'}};
 const WEEK=['long','push','pull','easy','legs','push','pull'];
+const wk=d=>WEEK[((d-(+prof.shift||0))%7+7)%7]; /* plan can be moved by whole days */
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const ORDER=[1,2,3,4,5,6,0];
 const TAGS=['Felt strong','Tired','Bad sleep','Sore','Injured','Sick','Skipped'];
@@ -177,7 +187,7 @@ const ALLEX=[];[PLAN.push,PLAN.pull,PLAN.legs].forEach(p=>p.ex.forEach(e=>{if(!e
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const today=()=>ymd(new Date());
+const today=()=>ymd(new Date(Date.now()-3*36e5)); /* a training day lasts until 03:00 the next morning */
 const pd=s=>new Date(s+'T12:00');
 const nice=s=>pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const monday=s=>{const d=pd(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
@@ -186,10 +196,11 @@ const fmt=n=>(Math.round(n*10)/10).toString();
 const round=(w,inc)=>Math.round(w/inc)*inc;
 
 let logs={},prof={easyCap:150,longCap:160,goal:'muscle',job:'desk'},weights=[];
-let date=today(),day=new Date().getDay(),type=WEEK[day],view='log',mode='each',exSel='bench',weekIdx=null;
+let date=today(),day=pd(today()).getDay(),type=wk(day),view='log',mode='each',exSel='bench',weekIdx=null;
 const sid=()=>date+'_'+type;
 const LS='overload-log-v1';
 try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c){logs=c.logs||{};prof=Object.assign(prof,c.prof||{});weights=c.weights||[]}}catch(e){}
+day=pd(date).getDay();type=wk(day);
 const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}));$('status').textContent='Saved on this phone';window.onCache&&window.onCache()}catch(e){$('status').textContent='Could not save: phone storage is blocked'}};
 
 const good=sets=>(sets||[]).filter(s=>s.r>0);
@@ -249,11 +260,70 @@ function nextRun(kind){
 }
 const pace=r=>{const km=+r.km,m=+r.min;if(!(km>0&&m>0))return'';const p=m/km,mm=Math.floor(p),ss=Math.round((p-mm)*60);return`${mm}:${String(ss).padStart(2,'0')} /km`};
 
+/* ---------- MISSED DAY + FINISH ---------- */
+const did=l=>!!l&&(Object.values(l.sets||{}).some(x=>good(x).length)||+(l.run||{}).km>0);
+const has=l=>did(l)||!!(l&&((l.tags||[]).length||l.note||l.done));
+function missed(){const y=addDays(today(),-1);if(prof.missOk===y)return null;
+  const ls=Object.values(logs);if(!ls.some(l=>has(l)&&l.date<y))return null;
+  if(ls.some(l=>l.date===y&&has(l)))return null;
+  return{date:y,type:wk(pd(y).getDay())}}
+const kg0=n=>Math.round(n).toLocaleString('en-GB');
+const vol=x=>((PLAN[x.type]||{}).ex||[]).filter(e=>!e.warm).reduce((t,e)=>t+good((x.sets||{})[e.id]).reduce((u,s)=>u+load(e,s.w)*s.r,0),0);
+function highlights(l){
+  const p=PLAN[l.type]||{},out=[],hist=Object.values(logs).filter(x=>x!==l&&(x.date<l.date||(x.date===l.date&&x.type!==l.type)));
+  let better=0,cmpN=0;
+  if(!hist.some(x=>x.type===l.type&&did(x)))out.push(['⭐',`First ${p.n} day logged`,'This is your starting point. Next time the app pushes you a little further.']);
+  (p.ex||[]).filter(e=>!e.warm&&hasEx(l,e.id)).forEach(e=>{
+    const now=good(l.sets[e.id]),old=hist.flatMap(x=>good((x.sets||{})[e.id]));
+    const pr=past(x=>hasEx(x,e.id),l.date,l.type)[0];if(pr){cmpN++;if(cmpLift(e,l.sets[e.id],pr.sets[e.id])===1)better++}
+    if(!old.length)return;
+    const wN=Math.max(...now.map(x=>+x.w||0)),wO=Math.max(...old.map(x=>+x.w||0)),eN=best(e,now),eO=Math.max(...old.map(x=>e1rm(e,x)));
+    const rN=Math.max(...now.filter(x=>(+x.w||0)===wN).map(x=>x.r)),rO=Math.max(0,...old.filter(x=>(+x.w||0)===wN).map(x=>x.r));
+    if(wN>wO)out.push(['🏆',`Heaviest ${e.n} ever`,`${fmt(wN)} kg${e.bw?' added':''}, up from ${fmt(wO)} kg`]);
+    else if(rO&&rN>rO)out.push(['➕',`Rep record on ${e.n}`,`${rN} reps at ${fmt(wN)} kg${e.bw?' added':''}, best before was ${rO}`]);
+    else if(eN>eO+.05)out.push(['💪',`Strongest ${e.n} yet`,`Estimated max ${fmt(eN)} kg, was ${fmt(eO)} kg`]);
+  });
+  if(p.ex){const v=vol(l),same=hist.filter(x=>x.type===l.type&&vol(x)>0),vo=Math.max(0,...same.map(vol));
+    if(v>0&&same.length&&v>vo)out.push(['🔥',`Most weight moved on a ${p.n} day`,`${kg0(v)} kg in total, beating ${kg0(vo)} kg`])}
+  if(cmpN&&better)out.push(['↑',`${better} of ${cmpN} exercise${cmpN>1?'s':''} better than last time`,better===cmpN?'Every single one. That is progressive overload.':'Progress is progress.']);
+  if(p.run&&+(l.run||{}).km>0){const r=l.run,km=+r.km,cap=p.run==='easy'?prof.easyCap:prof.longCap;
+    const runs=hist.filter(x=>+(x.run||{}).km>0),same=runs.filter(x=>x.type===l.type);
+    const maxAll=Math.max(0,...runs.map(x=>+x.run.km)),maxSame=Math.max(0,...same.map(x=>+x.run.km));
+    if(runs.length&&km>maxAll)out.push(['🏅','Longest run ever',`${fmt(km)} km, up from ${fmt(maxAll)} km`]);
+    else if(same.length&&km>maxSame)out.push(['🏅',`Longest ${p.n.toLowerCase()} yet`,`${fmt(km)} km, up from ${fmt(maxSame)} km`]);
+    if(km>=21.1&&maxAll<21.1)out.push(['🎉','Half marathon distance!','21.1 km or more. Huge.']);
+    if(km>=42.2&&maxAll<42.2)out.push(['🎉','Marathon distance!','42.2 km. Legend.']);
+    const pc=x=>+x.run.min/+x.run.km;
+    if(p.run==='easy'&&+r.min>0&&!(+r.hr>cap)){const ps=same.filter(x=>+x.run.min>0&&!(+x.run.hr>cap)).map(pc);if(ps.length&&pc(l)<Math.min(...ps)-.005)out.push(['⚡','Fastest easy run yet',`${pace(r)} with heart rate under ${cap}`])}
+    if(+r.hr>0&&+r.hr<=cap)out.push(['❤️',`Heart rate stayed under ${cap}`,`Average ${esc(r.hr)}. Right in the zone.`]);
+  }
+  const ds=new Set(Object.values(logs).filter(did).map(x=>x.date));let n=0,d=l.date;while(ds.has(d)){n++;d=addDays(d,-1)}
+  if(n>=3)out.push(['🔥',`${n} days in a row`,n>=7?'Not a single day missed. Machine.':'Keep the chain going.']);
+  const mo=monday(l.date),wn=[...ds].filter(x=>x>=mo&&x<=addDays(mo,6)).length;
+  out.push(['📅',`${wn} of 7 days done this week`,wn===7?'Perfect week.':'']);
+  return out;
+}
+function finish(){
+  const l=logs[sid()];if(!did(l)){$('status').textContent='Log at least one set or your run first';return}
+  if(!l.done){l.done=Date.now();cache();renderLog()}
+  const p=PLAN[l.type],hl=highlights(l),big=hl.filter(x=>!['📅','↑','⭐'].includes(x[0])).length;
+  $('gjh').textContent=big?'Great job!':'Good work!';
+  $('gjsub').textContent=`${p.n} day done${l.date!==today()?' ('+nice(l.date)+')':''}.${big?'':' You showed up and did the work. Beat it next time.'}`;
+  $('gjl').innerHTML=hl.map(([i,t,s])=>`<li><i aria-hidden="true">${i}</i><b>${t}</b>${s?`<span>${s}</span>`:''}</li>`).join('');
+  const C=['var(--red)','var(--ink)','var(--up)','#ffb400'];
+  $('conf').innerHTML=big?Array.from({length:44},(_,k)=>`<span style="left:${Math.random()*100}%;background:${C[k%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s"></span>`).join(''):'';
+  const g=$('gj');g.showModal?g.showModal():g.setAttribute('open','');
+}
+
 /* ---------- LOG ---------- */
 function renderLog(){
   const wd=pd(date).getDay();
-  $('chips').innerHTML=ORDER.map(i=>`<button data-d="${i}" aria-pressed="${i===day}"${i===wd?' class="today"':''}><small>${DAYS[i].slice(0,3)}</small>${PLAN[WEEK[i]].n}</button>`).join('');
+  $('chips').innerHTML=ORDER.map(i=>`<button data-d="${i}" aria-pressed="${i===day}"${i===wd?' class="today"':''}><small>${DAYS[i].slice(0,3)}</small>${PLAN[wk(i)].n}</button>`).join('');
   $('date').value=date;
+  const m=missed(),sh=(+prof.shift||0);
+  $('miss').innerHTML=(m?`<div class="alert miss"><b>Yesterday's ${PLAN[m.type].n} is not logged.</b><div class="meta">Missed it? Move your plan by 1 day: you do it today and the rest of the week shifts with it. Forgot to fill it in? Log it now.</div>
+    <div class="row"><button class="btn" id="mShift">Move plan 1 day</button><button class="btn" id="mLog">Log yesterday</button><button class="linkb" id="mOk">Skip it</button></div></div>`:'')
+    +(sh?`<div class="meta shiftl">Your plan is moved by ${sh} day${sh>1?'s':''}. <button class="linkb" id="mReset">Back to the normal week</button></div>`:'');
   const p=PLAN[type],l=logs[sid()]||{sets:{},run:{}};let h='';
   if(p.run){
     const s=nextRun(p.run),r=l.run||{},cap=p.run==='easy'?prof.easyCap:prof.longCap;
@@ -278,7 +348,8 @@ function renderLog(){
     <button class="add" data-add="${ex.id}">+ Add a set</button></div>`}).join('');
   const tg=l.tags||[];
   h+=`<div class="notes"><h2>How did it go?</h2><div class="tags">${TAGS.map(t=>`<button data-tag="${t}" aria-pressed="${tg.includes(t)}">${t}</button>`).join('')}</div>
-    <label class="f" for="note">Notes for this day</label><textarea id="note" placeholder="Why it felt good or bad, pain, illness, sleep…">${esc(l.note||'')}</textarea></div>`;
+    <label class="f" for="note">Notes for this day</label><textarea id="note" placeholder="Why it felt good or bad, pain, illness, sleep…">${esc(l.note||'')}</textarea></div>
+    <button class="btn fin${l.done?' done':''}" id="fin">${l.done?'Finished ✓ · See highlights':'Finish workout'}</button>`;
   $('day').innerHTML=h;
 }
 function refreshChk(id){
@@ -303,7 +374,7 @@ function renderWeeks(){
   if(weekIdx==null||weekIdx>=wks.length)weekIdx=wks.length-1;
   $('weeks').innerHTML=wks.map((w,i)=>{
     let up=0,dn=0,eq=0;
-    const rows=ORDER.map((d,k)=>{const ds=addDays(w,k),t=WEEK[d];const ls=Object.values(logs).filter(l=>l.date===ds);
+    const rows=ORDER.map((d,k)=>{const ds=addDays(w,k),t=wk(d);const ls=Object.values(logs).filter(l=>l.date===ds);
       const items=ls.flatMap(sessionChecks);const nts=ls.filter(l=>l.note||(l.tags||[]).length).map(l=>[(l.tags||[]).join(', '),l.note||''].filter(Boolean).join(' · '));items.forEach(x=>{if(x.v===1)up++;else if(x.v===-1)dn++;else if(x.v===0)eq++});
       return`<div class="day"><b>${DAYS[d].slice(0,3)}<br><span class="meta">${nice(ds)}</span></b><div>${items.length||nts.length?items.map(x=>`<div>${x.v==null?'<span class="meta">start</span>':`<span class="chk ${CHK[x.v][0]}" style="margin:0">${x.v===1?'↑':x.v===0?'=':'↓'}</span>`} ${esc(x.txt)}</div>`).join('')+nts.map(n=>`<div class="nt">Note: ${esc(n)}</div>`).join(''):`<span class="meta">${PLAN[t].n}${ds>today()?'':' · not logged'}</span>`}</div></div>`}).join('');
     return`<div class="wk"><div class="hd"><div><div class="score">${i===wks.length-1?'This week':'Week of '+nice(w)}</div><div class="meta">${nice(w)} to ${nice(addDays(w,6))}</div></div>
@@ -353,7 +424,7 @@ function plan(){
   const base=bmr*1.2,job=(JOB[prof.job]-1.5)*kg*(+prof.jobH||0)/7;
   const adj={muscle:250,keep:0,lose:-400}[prof.goal]||0;
   const ez=nextRun('easy').km,lg=nextRun('long').km,mon=monday(today());
-  return ORDER.map((d,k)=>{const t=WEEK[d];
+  return ORDER.map((d,k)=>{const t=wk(d);
     let train=t==='easy'?0.9*kg*ez+0.5*kg:t==='long'?0.9*kg*lg:4*kg;if(t==='push')train+=0.5*kg;
     let kcal=Math.max(bmr*1.1,base+job+train+adj);
     const P=2*kg;let F=0.9*kg,C=(kcal-P*4-F*9)/4,ld=false;
@@ -364,7 +435,7 @@ function plan(){
 function renderFood(){
   ['pSex','pAge','pH','pGoal','pJob','pJh'].forEach(id=>{const el=$(id),k=el.dataset.p;if(document.activeElement!==el)el.value=prof[k]??(el.tagName==='SELECT'?el.options[0].value:'')});
   if(!$('wDate').value)$('wDate').value=today();
-  const pl=plan(),kg=bw(),wd=new Date().getDay();
+  const pl=plan(),kg=bw(),wd=pd(today()).getDay();
   if(!pl){$('foodTop').innerHTML=`<p class="tip">Fill in <b>About you</b> below and add your first <b>weigh-in</b>. Then you get your calories, protein, carbs and fat for every day of the week.</p>`;$('foodWeek').innerHTML=''}
   else{
     const td=pl.find(x=>x.d===wd),wk=pl.reduce((t,x)=>t+x.kcal,0),lg=nextRun('long').km;
@@ -390,16 +461,25 @@ function renderFood(){
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   ['log','prog','food'].forEach(v=>$('v-'+v).hidden=v!==view);
-  const wd=new Date().getDay();
-  $('today').textContent=`${DAYS[wd]}: ${PLAN[WEEK[wd]].n}${WEEK[wd]==='push'||WEEK[wd]==='easy'?' + abs':''}`;
+  const wd=pd(today()).getDay();
+  $('today').textContent=`${DAYS[wd]}: ${PLAN[wk(wd)].n}${wk(wd)==='push'||wk(wd)==='easy'?' + abs':''}`;
   if(view==='log')renderLog();else if(view==='prog'){renderWeeks();renderChart()}else renderFood();
 }
 document.addEventListener('click',e=>{
   const n=e.target.closest('nav button');if(n){view=n.dataset.v;render();scrollTo(0,0);return}
-  const t=e.target.closest('[data-d]');if(t){day=+t.dataset.d;type=WEEK[day];render();return}
+  const t=e.target.closest('[data-d]');if(t){day=+t.dataset.d;type=wk(day);render();return}
   const a=e.target.closest('[data-add]');if(a){const l=cur(),ex=PLAN[type].ex.find(x=>x.id===a.dataset.add);const s=l.sets[ex.id]=(l.sets[ex.id]||[]);while(s.length<ex.s)s.push({});const lw=[...s].reverse().find(x=>x.w!=null);s.push({w:lw?lw.w:undefined});render();return}
   const tb=e.target.closest('[data-tag]');if(tb){const l=cur(),s=new Set(l.tags||[]),t=tb.dataset.tag;s.has(t)?s.delete(t):s.add(t);l.tags=[...s];tb.setAttribute('aria-pressed',s.has(t));cache();return}
   const id=e.target.id;
+  if(id==='fin'){finish();return}
+  if(id==='gjx'){$('gj').close?$('gj').close():$('gj').removeAttribute('open');return}
+  if(id==='mShift'||id==='mOk'||id==='mReset'||id==='mLog'){const y=addDays(today(),-1);
+    if(id==='mLog'){date=y;day=pd(y).getDay();type=wk(day);render();scrollTo(0,0);return}
+    if(id==='mShift'){prof.shift=((+prof.shift||0)+1)%7;prof.missOk=y}
+    if(id==='mOk')prof.missOk=y;
+    if(id==='mReset')prof.shift=0;
+    date=today();day=pd(date).getDay();type=wk(day);cache();render();
+    if(id==='mShift')$('status').textContent=`Plan moved: today is ${PLAN[type].n}`;return}
   if(id==='wprev'||id==='wnext'){const w=$('weeks'),n=w.children.length;weekIdx=Math.max(0,Math.min(n-1,weekIdx+(id==='wprev'?-1:1)));const el=w.children[weekIdx];el&&w.scrollTo({left:el.offsetLeft-w.offsetLeft,behavior:'smooth'});return}
   if(id==='mEach'||id==='mAvg'){mode=id==='mEach'?'each':'avg';renderChart();return}
   if(id==='infob'){const o=$('infot').hidden;$('infot').hidden=!o;e.target.setAttribute('aria-expanded',o);return}
@@ -416,7 +496,7 @@ document.addEventListener('input',e=>{
   const i=e.target;
   if(i.dataset.p&&i.tagName==='INPUT'){prof[i.dataset.p]=i.value;cache();renderFood();return}
   if(i.id==='note'){cur().note=i.value;cache();return}
-  if(i.id==='date'){if(i.value){date=i.value;day=pd(date).getDay();type=WEEK[day];render()}return}
+  if(i.id==='date'){if(i.value){date=i.value;day=pd(date).getDay();type=wk(day);render()}return}
   if(i.id==='cap'){const v=parseInt(i.value);if(v>90&&v<220){prof[type==='easy'?'easyCap':'longCap']=v;cache()}return}
   if(!i.dataset.r&&!i.dataset.e)return;
   const l=cur(),v=i.value.replace(',','.');
