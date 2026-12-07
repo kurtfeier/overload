@@ -161,7 +161,7 @@ h1.dname{font:800 clamp(40px,13vw,54px)/1 Sora;letter-spacing:-1.5px;margin:16px
 .sets input{height:54px;min-height:54px;border-radius:14px;font:600 21px Sora;padding:0 14px;background:var(--card)}.sets input::placeholder{color:var(--dim)}
 .sets .done input{border-color:var(--ink)}
 .ok{width:54px;height:54px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);color:var(--dim)}.ok.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.res{margin-top:12px;font-size:14px;color:var(--grey)}.res span{margin-right:6px}.res b{font:600 15px Sora;color:var(--ink)}.res i{font-style:normal;margin-left:8px}.res.hit b,.res.hit i{color:var(--up)}
+.res{margin-top:12px;font-size:14px;color:var(--grey)}.res span{margin:0}.res b{font:600 15px Sora;color:var(--ink)}.res i{font-style:normal;margin:0}.res.hit b,.res.hit i{color:var(--up)}
 .nextb{margin-top:14px;width:100%;min-height:50px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font:700 16px Sora;cursor:pointer}
 .exb{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.exb .add,.add{color:var(--grey);font:600 13px Inter;border:1.5px solid var(--line);border-radius:99px;padding:0 12px;min-height:36px;margin:0}
 .hist{margin-top:10px}.hist summary{color:var(--dim)}
@@ -434,6 +434,7 @@ buildPlan();day=pd(date).getDay();type=wk(day);
 const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({logs,prof,weights}));$('status').textContent='Saved on this phone';try{updTodo()}catch(e){}window.onCache&&window.onCache()}catch(e){$('status').textContent='Could not save: phone storage is blocked'}};
 
 const good=sets=>(sets||[]).filter(s=>s.r>0);
+const sDone=x=>!!x&&x.r>0&&x.d!==0,dones=sets=>(sets||[]).filter(sDone);
 /* Sick, Sore, Injured or Skipped: kept as context, never judged, never used to set the next goal */
 const OFF=['Sick','Sore','Injured','Skipped'],off=l=>!!l&&(l.tags||[]).some(t=>OFF.includes(t));
 const bw=()=>weights.length?weights[weights.length-1].kg:0;
@@ -491,12 +492,12 @@ function setsTxt(ex,sets){const k=kind(ex),u=k==='hold'?' s':' reps';
 const goalTot=(ex,sets,w)=>sum(good(sets).filter(x=>kind(ex)!=='lift'||(+x.w||0)>=(w||0)).map(x=>x.r));
 function resHtml(ex,cs,s){
   const done=good(cs),k=kind(ex),u=k==='hold'?' s':' reps';
-  if(!done.length)return`<span>Today</span><b>–</b><i>Tap ✓ after each set</i>`;
+  if(!done.length)return`<span>Today:</span> <b>–</b> <i>· tap ✓ after each set</i>`;
   const show=cs.slice(0,Math.max(ex.s,cs.length)).map(x=>x.r>0?x:{w:x.w,r:undefined});
   const txt=setsTxt(ex,ex.bw||k!=='lift'?show:show.map(x=>x.r>0?x:{w:done[0].w,r:undefined}));
-  if(!s.tgt)return`<span>Today</span><b>${esc(txt)}</b><i>${sum(done.map(x=>x.r))}${u}</i>`;
+  if(!s.tgt)return`<span>Today:</span> <b>${esc(txt)}</b> <i>· ${sum(done.map(x=>x.r))}${u} in total</i>`;
   const g=sum(s.tgt),t=goalTot(ex,cs,s.w),hit=t>=g;
-  return`<span>Today</span><b>${esc(txt)}</b><i>${hit?`${t}${u}, goal hit ✓`:`${t} of ${g}${u} so far`}</i>`}
+  return`<span>Today:</span> <b>${esc(txt)}</b> <i>· ${hit?`${t}${u}, goal hit ✓`:`${t} of ${g}${u} so far`}</i>`}
 const resCls=(ex,cs,s)=>s.tgt&&goalTot(ex,cs,s.w)>=sum(s.tgt)?'hit':'';
 function sugLift(ex){
   const k=kind(ex),u=k==='hold'?' s':' reps';
@@ -620,7 +621,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v17';
+const VER='v18';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -655,9 +656,9 @@ function isOpen(ex,l,p){if(openFor!==sid()){openFor=sid();openEx=new Set();const
 const s0=ex=>sugLift(ex).big;
 function headSum(ex,l){const k=kind(ex);
   if(k==='cardio'){if(hasC(l,ex)){const r=cGet(l,ex);return'✓ '+fd(ex,+r.km)+(+r.min?' · '+fmtT(+r.min):'')}return nextC(ex).big}
-  if(ex.warm){const st=good((l.sets||{})[ex.id]);return st.length>=ex.s?'✓ '+st.map(x=>x.r).join('/')+' reps':s0(ex)}
+  if(ex.warm){const st=dones((l.sets||{})[ex.id]);return st.length>=ex.s?'✓ '+st.map(x=>x.r).join('/')+' reps':s0(ex)}
   if(k==='routine'){const d=((l.chk||{})[ex.id]||[]).length;return d>=ex.items.length?'✓ all '+d+' done':d?`${d} of ${ex.items.length} done`:`${ex.items.length} exercises`}
-  const st=good((l.sets||{})[ex.id]);if(st.length>=ex.s)return'✓ '+setsTxt(ex,st);if(st.length)return`${st.length} of ${ex.s} sets`;
+  const st=dones((l.sets||{})[ex.id]);if(st.length>=ex.s)return'✓ '+setsTxt(ex,st);if(st.length)return`${st.length} of ${ex.s} sets`;
   const s=sugLift(ex);return s.tgt?setsTxt(ex,s.tgt.map(r=>({w:s.w,r}))):s.big}
 function goalTag(ex,s){if(!s.tgt||!s.last)return'';const lw=Math.max(...s.last.map(x=>+x.w||0)),u=kind(ex)==='hold'?' s':' rep';
   if(kind(ex)==='lift'&&s.w>lw)return`+${fmt(s.w-lw)} kg`;if(kind(ex)==='lift'&&s.w<lw)return`−${fmt(lw-s.w)} kg`;
@@ -690,7 +691,7 @@ function exHtml(ex,l,p){
     ${ex.warm?'':`<details class="whyd"><summary>Why this goal?</summary><p>${esc(s.why)}</p><p class="meta">${ex.s} sets of ${rng}${k==='hold'?' seconds':' reps'}${ex.bw?', with added weight':k!=='lift'?', bodyweight':''}${ex.rest?` · rest ${fmtT(ex.rest/60)}`:''}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>`}
     ${ex.tip?`<div class="tip">📌 ${esc(ex.tip)}</div>`:''}
     <div class="sets${kgcol?'':' one'}"><i></i>${kgcol?`<div class="h">${ex.bw&&!ex.warm?'extra kg':ex.per==='hand'?'kg per hand':'kg'}</div>`:''}<div class="h">${unit}${ex.side==='side'?' per side':''}</div><div class="h" style="text-align:center">done</div>
-    ${sets.map((x,i)=>`<span>${i+1}</span>${kgcol?`<div class="${x.r>0?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} kg" inputmode="decimal" data-e="${id}" data-i="${i}" data-k="w" enterkeyhint="next" value="${esc(x.w??(s.w??''))}"></div>`:''}<div class="${x.r>0?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} ${unit}" inputmode="numeric" data-e="${id}" data-i="${i}" data-k="r" enterkeyhint="next" placeholder="${(s.tgt||[])[i]??''}" value="${esc(x.r??'')}"></div><button class="ok${x.r>0?' on':''}" data-ok="${id}" data-i="${i}" aria-pressed="${x.r>0}" aria-label="${esc(ex.n)} set ${i+1} done">✓</button>`).join('')}</div>
+    ${sets.map((x,i)=>`<span>${i+1}</span>${kgcol?`<div class="${sDone(x)?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} kg" inputmode="decimal" data-e="${id}" data-i="${i}" data-k="w" enterkeyhint="next" value="${esc(x.w??(s.w??''))}"></div>`:''}<div class="${sDone(x)?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} ${unit}" inputmode="numeric" data-e="${id}" data-i="${i}" data-k="r" enterkeyhint="next" placeholder="${(s.tgt||[])[i]??''}" value="${esc(x.r??'')}"></div><button class="ok${sDone(x)?' on':''}" data-ok="${id}" data-i="${i}" aria-pressed="${sDone(x)}" aria-label="${esc(ex.n)} set ${i+1} done">✓</button>`).join('')}</div>
     ${ex.warm?'':`<div class="res ${resCls(ex,sets,s)}" data-res="${id}">${resHtml(ex,sets,s)}</div>`}
     ${ex.warm||k==='hold'?'':`<div class="rir" data-rir="${id}"${good((l.sets||{})[ex.id]).length>=ex.s?'':' hidden'}><span class="meta">Optional: how many more reps could you have done on the last set?</span><div class="rirb">${['0','1','2','3+'].map((t,i)=>`<button data-rirx="${id}" data-rirv="${i}" aria-pressed="${((l.rir||{})[ex.id])===i}">${t}</button>`).join('')}</div></div>`}
     ${nx}
@@ -725,7 +726,7 @@ function doRestore(){const d=pendRestore;if(!d)return;pendRestore=null;const sna
   $('rprev').innerHTML='';cache();render();toast('Backup restored',()=>{const o=JSON.parse(snap);for(const k in logs)delete logs[k];Object.assign(logs,o.logs);prof=o.prof;weights.length=0;o.weights.forEach(w=>weights.push(w));cache();render()})}
 /* ---------- today at a glance, continue, undo ---------- */
 let resumed=false,undoFn=null,toastT;
-function exDone(ex,l){const k=kind(ex);if(!l)return false;if(k==='cardio')return hasC(l,ex);if(k==='routine')return((l.chk||{})[ex.id]||[]).length>=ex.items.length;return good((l.sets||{})[ex.id]).length>=ex.s}
+function exDone(ex,l){const k=kind(ex);if(!l)return false;if(k==='cardio')return hasC(l,ex);if(k==='routine')return((l.chk||{})[ex.id]||[]).length>=ex.items.length;return dones((l.sets||{})[ex.id]).length>=ex.s}
 const canDel=(ex,l)=>{const st=((l||{}).sets||{})[ex.id]||[];return st.length>ex.s||good(st).length>0};
 const todoLeft=(p,l)=>p.ex.filter(e=>!exDone(e,l)).length;
 const todoTxt=(p,l)=>{const n=p.ex.length-todoLeft(p,l);return n===p.ex.length?`All ${n} done ✓`:`${n} of ${p.ex.length} done`};
@@ -778,9 +779,9 @@ function refreshChk(id){
   if(el&&!ex.warm)el.innerHTML=pr?liveChk(ex,l.sets[id],pr.sets[id]):'';
   const rb=document.querySelector(`[data-rir="${CSS.escape(id)}"]`);if(rb)rb.hidden=good((l.sets||{})[id]).length<ex.s;
   const cs=(l.sets||{})[id]||[],rs=document.querySelector(`[data-res="${CSS.escape(id)}"]`);
-  if(rs){const sg=sugLift(ex);rs.innerHTML=resHtml(ex,cs,sg);rs.className=resCls(ex,cs,sg)}
+  if(rs){const sg=sugLift(ex);rs.innerHTML=resHtml(ex,cs,sg);rs.className="res "+resCls(ex,cs,sg)}
   const db=document.querySelector(`[data-del="${CSS.escape(id)}"]`);if(db)db.hidden=!canDel(ex,l);
-  document.querySelectorAll(`[data-ok="${CSS.escape(id)}"]`).forEach(b=>{const on=(cs[+b.dataset.i]||{}).r>0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll(`[data-ok="${CSS.escape(id)}"]`).forEach(b=>{const on=sDone(cs[+b.dataset.i]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);document.querySelectorAll(`input[data-e="${CSS.escape(id)}"][data-i="${b.dataset.i}"]`).forEach(x=>x.parentNode.classList.toggle('done',on))});
 }
 
 /* ---------- PROGRESS ---------- */
@@ -1041,10 +1042,10 @@ document.addEventListener('click',e=>{
   const ok=e.target.closest('[data-ok]');if(ok){const id=ok.dataset.ok,n=+ok.dataset.i,ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===id);if(!ex)return;
     const q=f=>document.querySelector(`input[data-e="${CSS.escape(id)}"][data-i="${n}"][data-k="${f}"]`),ri=q('r'),wi=q('w');if(!ri)return;
     const st=((logs[sid()]||{}).sets||{})[id]||[];
-    if((st[n]||{}).r>0)ri.value='';
-    else{if(wi&&wi.value.trim()===''){wi.focus();$('status').textContent='Fill in the weight first';return}
-      const sg=sugLift(ex),last=(sg.last||[])[n];ri.value=String((sg.tgt||[])[n]??(last&&last.r)??ex.lo)}
-    ri.dispatchEvent(new Event('input',{bubbles:true}));if(ri.value&&ex.rest>0)startRest(ex.rest,ex.n);return}
+    if(sDone(st[n])){st[n].d=0;cache();refreshChk(id);return}
+    if(wi&&wi.value.trim()===''){wi.focus();$('status').textContent='Fill in the weight first';return}
+    if(ri.value.trim()===''){const sg=sugLift(ex),last=(sg.last||[])[n],g=(sg.tgt||[])[n]??(last&&last.r);if(g==null){ri.focus();$('status').textContent='Type your reps first';return}ri.value=String(g)}
+    ri.dispatchEvent(new Event('input',{bubbles:true}));const s2=(((logs[sid()]||{}).sets||{})[id]||[])[n];if(s2&&s2.r>0){s2.d=1;cache();refreshChk(id);if(ex.rest>0)startRest(ex.rest,ex.n)}return}
   const a=e.target.closest('[data-add]');if(a){const l=cur(),ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===a.dataset.add);if(!ex)return;l.sets=l.sets||{};const s=l.sets[ex.id]=(l.sets[ex.id]||[]);while(s.length<ex.s)s.push({});const lw=[...s].reverse().find(x=>x.w!=null);s.push({w:lw?lw.w:undefined});render();return}
   const tb=e.target.closest('[data-tag]');if(tb){const l=cur(),s=new Set(l.tags||[]),tg=tb.dataset.tag;s.has(tg)?s.delete(tg):s.add(tg);l.tags=[...s];cache();if(OFF.includes(tg)){const y=scrollY;renderLog();scrollTo(0,y)}else tb.setAttribute('aria-pressed',s.has(tg));return}
   const tg2=e.target.closest('[data-tog]');if(tg2){const c=tg2.closest('.ex'),o=!c.classList.contains('open');o?openCard(c):closeCard(c);return}
@@ -1136,9 +1137,8 @@ document.addEventListener('input',e=>{
   const ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===i.dataset.e);if(!ex)return;const s=l.sets[ex.id]=(l.sets[ex.id]||[]);const n=+i.dataset.i;
   while(s.length<=n||s.length<ex.s)s.push({});
   document.querySelectorAll(`input[data-e="${CSS.escape(ex.id)}"][data-k="w"]`).forEach(w=>{const k=+w.dataset.i;if(s[k]&&s[k].w==null&&w.value!=='')s[k].w=+w.value.replace(',','.')});
-  s[n][i.dataset.k]=v===''?undefined:+v;i.parentNode.classList.toggle('done',s[n].r>0);
+  s[n][i.dataset.k]=v===''?undefined:+v;if(i.dataset.k==='r'){if(!(s[n].r>0))delete s[n].d;else if(s[n].d!==1)s[n].d=0}
   if(i.dataset.k==='w'&&v!==''){document.querySelectorAll(`input[data-e="${CSS.escape(ex.id)}"][data-k="w"]`).forEach(w=>{const k=+w.dataset.i;if(k>n&&!(s[k]&&s[k].r>0)){while(s.length<=k)s.push({});s[k].w=+v;w.value=i.value}})}
-  if(i.dataset.k==='r'&&s[n].r>0){const sib=i.parentNode.previousElementSibling;if(sib&&sib.tagName==='DIV')sib.classList.add('done')}
   cache();refreshChk(ex.id);
 });
 let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(view==='prog')renderChart();else if(view==='food')renderFood()});ro.observe(document.body);
