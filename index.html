@@ -294,7 +294,7 @@ nav button i{display:block;font-style:normal;height:24px;margin:0 auto 3px}nav b
    Exercise kinds (k): lift (default, kg x reps), reps (bodyweight reps), hold (seconds), cardio (run/bike/swim distance + time + HR), routine (checklist).
    Exercise ids are shared between schedules on purpose: the same id keeps one history. */
 const ABS=[
-  {id:'crunch',n:'Cable crunch',s:3,lo:10,hi:15,inc:2.5,tag:'Abs superset'},
+  {id:'declcrunch',n:'Weighted decline crunch',s:3,lo:10,hi:15,inc:2.5,tag:'Abs superset',how:'Feet under the rollers of the decline bench, hold a plate against your chest. Curl up head first, then shoulders, to about 45°, not all the way up. Lower in 2 to 3 seconds and keep the abs tight. The kg is the plate weight.'},
   {id:'hlr',n:'Hanging leg raise',s:3,lo:8,hi:15,inc:2.5,bw:1,tag:'Abs superset'}];
 const HABS=[
   {id:'hollow',n:'Hollow hold',k:'hold',s:3,lo:20,hi:45,tag:'Abs',how:'Lie on your back, lower back pressed into the floor, arms and legs long and just off the floor.'},
@@ -621,7 +621,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v18';
+const VER='v19';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
