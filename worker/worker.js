@@ -58,11 +58,11 @@ export default {
       try { local(tz, new Date()) } catch (e) { return json(req, { error: 'bad time zone' }, 400) }
       const days = Array.isArray(b.days) ? b.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [0, 1, 2, 3, 4, 5, 6];
       if (Object.keys(all).length >= 500 && !all[id]) return json(req, { error: 'full' }, 503);
-      // start: 'today' = rings later today (even on a rest day or after a finished workout); 'tomorrow' = skip today, ring tomorrow even on a rest day; 'next' = skip today, then training days; none = keep as it was
+      // start: 'today' = rings later today (even on a rest day or after a finished workout); 'tomorrow' = skip today, ring tomorrow even on a rest day; 'next' = skip today, then training days; 'plan' = training days from today on; none = keep as it was
       const prev = all[id] || {}, st = b.start, L = local(tz, new Date());
       all[id] = { ep, time: t, tz, days,
-        done: st === 'today' ? '' : st === 'tomorrow' || st === 'next' ? L.date : (prev.done || ''),
-        today: st === 'today' ? L.date : st === 'tomorrow' ? new Date(Date.parse(L.date + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10) : st === 'next' ? '' : (prev.today || '') };
+        done: st === 'today' || st === 'plan' ? '' : st === 'tomorrow' || st === 'next' ? L.date : (prev.done || ''),
+        today: st === 'today' ? L.date : st === 'tomorrow' ? new Date(Date.parse(L.date + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10) : st === 'next' || st === 'plan' ? '' : (prev.today || '') };
       await env.REM.put('subs', JSON.stringify(all));
       return json(req, { ok: true });
     }

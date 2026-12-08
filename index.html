@@ -685,7 +685,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v27';
+const VER='v28';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -1143,30 +1143,29 @@ async function remSub(ask){const reg=await navigator.serviceWorker.ready;let sub
   const pm=await Notification.requestPermission();if(pm!=='granted')throw new Error('perm');
   const {key}=await(await fetch(REM_URL+'/key')).json();return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)})}
 const realDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-async function remOn(time,start){const sub=await remSub(true);const r=await remPost('/on',{sub,time,start,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()});if(!r.ok)throw new Error('server');const d=realDay();
-  remSet(start==='today'?{on:1,time,today:d,skip:'',why:''}:start==='tomorrow'?{on:1,time,today:addDays(d,1),skip:d,why:'pick'}:start==='next'?{on:1,time,today:'',skip:d,why:'pick'}:{on:1,time})}
+/* always the next planned workout: today if today's workout is not finished yet, else the next training day */
+async function remOn(time){const sub=await remSub(true),dn=todayDone(),d=realDay();const r=await remPost('/on',{sub,time,start:dn?'next':'plan',tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()});if(!r.ok)throw new Error('server');
+  remSet({on:1,time,today:'',skip:dn?d:'',why:dn?'done':''})}
 async function remOff(){try{const sub=await remSub(false);if(sub)await remPost('/off',{sub})}catch(e){}remSet({on:0})}
 function remSync(){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSub(false).then(sub=>sub&&remPost('/on',{sub,time:r.time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()})).catch(()=>{})}
 function remDone(d){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSet({skip:realDay(),why:'done'});remSub(false).then(sub=>sub&&remPost('/done',{sub,date:realDay()})).catch(()=>{})}
 const remErr=e=>e&&e.message==='perm'?'Notifications are blocked. Allow them for this app in your phone settings, then try again.':'Could not reach the reminder service. Check your internet and try again.';
 const todayDone=()=>Object.values(logs).some(l=>l&&l.date===today()&&l.done);
 const remPast=t=>{const n=new Date();return t<=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
-const remStart=()=>todayDone()||remPast(remGet().time||'18:00')?'next':'today';
 function remIn(t){const n=new Date(),[h,m]=t.split(':').map(Number);let x=(h*60+m)-(n.getHours()*60+n.getMinutes());if(x<=0)return'';const hh=Math.floor(x/60),mm=x%60;return' (in '+(hh?hh+' h'+(mm?' '+mm+' min':''):mm+' min')+')'}
-function remNext(){const r=remGet(),days=remDays(),t0=realDay(),ok=(d,w)=>(days.includes(w)||r.today===d)&&r.skip!==d;
+function remNext(){const r=remGet(),days=remDays(),t0=realDay(),ok=(d,w)=>days.includes(w)&&r.skip!==d;
   if(!remPast(r.time)&&ok(t0,new Date().getDay()))return'today at '+r.time+remIn(r.time);
   for(let i=1;i<=7;i++){const d=addDays(t0,i),w=pd(d).getDay();if(ok(d,w))return(i===1?'tomorrow':DAYS[w])+' at '+r.time}return''}
 /* a skip that came from finishing today's workout is undone when the workout is reopened */
-function remFix(){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;if(r.why==='done'&&r.skip===realDay()&&!todayDone()){remSet({skip:'',why:''});remSub(false).then(sub=>sub&&remPost('/on',{sub,time:r.time,start:'today',tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()})).catch(()=>{})}}
+function remFix(){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;if(r.why==='done'&&r.skip===realDay()&&!todayDone()){remSet({skip:'',why:''});remSub(false).then(sub=>sub&&remPost('/on',{sub,time:r.time,start:'plan',tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()})).catch(()=>{})}}
 setTimeout(()=>{try{remFix()}catch(e){}},1500);
-const remOpts=v=>[['today','Today'],['tomorrow','Tomorrow'],['next','Next workout']].map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
 function renderRem(){remFix();const el=$('remsec');if(!el)return;el.hidden=!REM_URL;if(!REM_URL)return;const r=remGet();
   if(!pushOK()||iosNoHome()){el.innerHTML=`<h2>Reminder</h2><p class="note">${iosNoHome()?'On iPhone, reminders only work when the app is on your Home Screen: tap Share, then Add to Home Screen, and open it from there.':'This browser can’t show reminders. Try Chrome or Safari.'}</p>`;return}
-  el.innerHTML=`<h2>Reminder</h2><p class="note">A notification on this phone at your training time.</p><div class="remf"><div class="row"><input type="time" id="remT" value="${esc(r.time||'18:00')}" aria-label="Reminder time"><select id="remD" aria-label="Which days" style="width:auto"><option value="">Training days</option><option value="all"${r.all?' selected':''}>Every day</option></select><select id="remS" aria-label="When" style="width:auto">${remOpts(remStart())}</select></div>
+  el.innerHTML=`<h2>Reminder</h2><p class="note">A notification on this phone at your training time, before each workout in your plan.</p><div class="remf"><div class="row"><input type="time" id="remT" value="${esc(r.time||'18:00')}" aria-label="Reminder time"><select id="remD" aria-label="Which days" style="width:auto"><option value="">Training days</option><option value="all"${r.all?' selected':''}>Every day</option></select></div>
    <div class="row"><button class="btn" id="remGo">${r.on?'Save':'Turn on'}</button>${r.on?'<button class="linkb" id="remTest">Send a test</button><button class="linkb" id="remOff">Turn off</button>':''}</div><div class="amsg" id="remM" role="status">${r.on?`On. Next one ${esc(remNext())}.`:''}</div></div>`}
 function gjRem(){const el=$('gjr');if(!el)return;el.innerHTML='';if(!REM_URL||!pushOK()||iosNoHome())return;const r=remGet();
   el.innerHTML=r.on?`<div id="gjrq">Same time next workout? <b>${esc(remNext())}</b><div class="row"><button class="btn" id="gjrY">Yes</button><button class="btn" id="gjrC">Change training time</button></div></div>`
-    :`<div id="gjrq">Want a reminder to train?<div class="row"><input type="time" id="gjrT" value="${esc(r.time||String(new Date().getHours()).padStart(2,'0')+':00')}" aria-label="Reminder time"><select id="gjrS" aria-label="When" style="width:auto">${remOpts('next')}</select><button class="btn" id="gjrOn">Remind me</button></div></div>`}
+    :`<div id="gjrq">Want a reminder to train?<div class="row"><input type="time" id="gjrT" value="${esc(r.time||String(new Date().getHours()).padStart(2,'0')+':00')}" aria-label="Reminder time"><button class="btn" id="gjrOn">Remind me</button></div></div>`}
 function renderPlan(){
   renderRem();
   $('tabs').innerHTML=[['prog','Progress'],['food','Food']].map(([v,n])=>`<button data-tab="${v}" aria-pressed="${!(prof.hide||[]).includes(v)}">${n}</button>`).join('');
@@ -1292,12 +1291,12 @@ document.addEventListener('click',e=>{
   if(id==='mvGo'){const nd=$('mvDate').value,ok=sid(),nk=nd+'_'+type;if(!nd||nd===date||logs[nk]&&has(logs[nk]))return;const u=keep([ok,nk]),l=logs[ok],from=date;
     l.date=nd;logs[nk]=l;delete logs[ok];prof.ov=prof.ov||{};if(wk(pd(nd).getDay())!==type)prof.ov[nd]=type;else delete prof.ov[nd];
     if(prof.ov[from]===type)delete prof.ov[from];cache();go(nd);SC.scrollTo(0,0);toast(`${DAY(type).n} moved to ${DAYS[pd(nd).getDay()]} ${nice(nd)}`,u);return}
-  if(id==='remGo'||id==='gjrOn'||id==='gjrSave'){const t=$(id==='remGo'?'remT':id==='gjrOn'?'gjrT':'gjrT2').value,m=$(id==='remGo'?'remM':'gjrq');if(!/^\d\d:\d\d$/.test(t))return;const b=$(id),st=$(id==='remGo'?'remS':id==='gjrOn'?'gjrS':'gjrS2').value;b.disabled=true;
-    remOn(t,st).then(()=>{if(id==='remGo')renderRem();else m.innerHTML=`✓ Reminder set for ${esc(remNext())}.`}).catch(e=>{b.disabled=false;if(id==='remGo')m.textContent=remErr(e);else m.insertAdjacentHTML('beforeend',`<div class="amsg err">${esc(remErr(e))}</div>`)});return}
+  if(id==='remGo'||id==='gjrOn'||id==='gjrSave'){const t=$(id==='remGo'?'remT':id==='gjrOn'?'gjrT':'gjrT2').value,m=$(id==='remGo'?'remM':'gjrq');if(!/^\d\d:\d\d$/.test(t))return;const b=$(id);b.disabled=true;
+    remOn(t).then(()=>{if(id==='remGo')renderRem();else m.innerHTML=`✓ Reminder set for ${esc(remNext())}.`}).catch(e=>{b.disabled=false;if(id==='remGo')m.textContent=remErr(e);else m.insertAdjacentHTML('beforeend',`<div class="amsg err">${esc(remErr(e))}</div>`)});return}
   if(id==='remOff'){remOff().then(renderRem);return}
   if(id==='remTest'){$('remM').textContent='Sending…';remSub(false).then(sub=>sub?remPost('/test',{sub}).then(r=>r.json()):{ok:false}).then(x=>{$('remM').textContent=x.ok?'Sent. It should pop up in a few seconds (lock your phone to see it).':'That didn’t work. Turn the reminder off and on again.'}).catch(e=>{$('remM').textContent=remErr(e)});return}
   if(id==='gjrY'){$('gjrq').textContent=`✓ Same time: ${remNext()}.`;return}
-  if(id==='gjrC'){$('gjrq').innerHTML=`New training time<div class="row"><input type="time" id="gjrT2" value="${esc(remGet().time||'18:00')}" aria-label="New reminder time"><select id="gjrS2" aria-label="When" style="width:auto">${remOpts('next')}</select><button class="btn" id="gjrSave">Save</button></div>`;$('gjrT2').focus();return}
+  if(id==='gjrC'){$('gjrq').innerHTML=`New training time<div class="row"><input type="time" id="gjrT2" value="${esc(remGet().time||'18:00')}" aria-label="New reminder time"><button class="btn" id="gjrSave">Save</button></div>`;$('gjrT2').focus();return}
   if(id==='gjx'){$('gj').close?$('gj').close():$('gj').removeAttribute('open');return}
   if(id==='mShift'||id==='mOk'||id==='mReset'||id==='mLog'){const y=addDays(today(),-1);
     if(id==='mLog'){go(y);SC.scrollTo(0,0);return}
