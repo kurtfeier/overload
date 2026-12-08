@@ -284,9 +284,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
   </section>
 
   <section id="v-plan" hidden>
-    <div class="sec" style="border:0;margin-top:6px"><h2>Your schedule</h2><div id="pcur"></div></div>
+    <div class="sec" id="remsec" hidden style="border:0;margin-top:6px"></div>
+    <div class="sec"><h2>Your schedule</h2><div id="pcur"></div></div>
     <div class="sec"><h2>Choose a schedule</h2><p class="note">You don't have to work out every day. These are just ideas that could work for you, so build your own if they don't fit.</p><div id="plist"></div></div>
-    <div class="sec" id="remsec" hidden></div>
     <div class="sec"><h2>Tabs</h2><p class="note" style="margin-top:4px">Hide what you don't use. Log and Plan always stay.</p><div class="tags" id="tabs"></div></div>
     <div class="sec" id="pedit" hidden></div>
   </section>
@@ -425,14 +425,14 @@ const GR={font:['3','4','4+','5','5+','6A','6A+','6B','6B+','6C','6C+','7A','7A+
 const GSN={font:'Font',v:'V scale',fr:'French',yds:'YDS'};
 const cgrp=ex=>ex.cs==='boulder'?'boulder':'route';
 const gsOf=ex=>(prof.gs||{})[cgrp(ex)]||(cgrp(ex)==='boulder'?'font':'fr');
-const isS=ex=>{const k=kind(ex);return k==='sess'||k==='climb'};
+const isS=ex=>{const k=kind(ex);return k==='sess'||k==='climb'||k==='cnt'};
 const maxOf=ex=>typeof ex.max==='object'?ex.max[prof.imGoal==='half'?'half':'full']:ex.max;
 /* swap an exercise for one day only: l.swap[planId] = {id, n}; its sets live under the swap id, so histories never mix */
 const swapOf=(e,l)=>{const w=l&&l.swap&&l.swap[e.id];return w?Object.assign({},e,{id:w.id,n:w.n,orig:e.id,orign:e.n,bw:0,warm:0,tag:'',how:'',next:''}):e};
 const dayOf=(t,l)=>{const d=DAY(t),x=((l&&l.extra)||[]).filter(a=>!d.ex.some(e=>e.id===a.id));return Object.assign({},d,{ex:d.ex.map(e=>swapOf(e,l)).concat(x)})};
 const slug=n=>'sw-'+(n.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||Math.random().toString(36).slice(2,8));
-const allEx=()=>{const out=[],seen=new Set(),add=e=>{if(!e.warm&&kind(e)!=='routine'&&!isS(e)&&!seen.has(e.id)){seen.add(e.id);out.push(e)}};prog().week.forEach(t=>DAY(t).ex.forEach(add));
-  Object.values(logs).forEach(l=>{if(l.swap)DAY(l.type).ex.forEach(e=>{if(l.swap[e.id]&&hasEx(l,l.swap[e.id].id))add(swapOf(e,l))})});return out};
+const allEx=()=>{const out=[],seen=new Set(),add=e=>{if(!e.warm&&kind(e)!=='routine'&&(!isS(e)||kind(e)==='cnt')&&!seen.has(e.id)){seen.add(e.id);out.push(e)}};prog().week.forEach(t=>DAY(t).ex.forEach(add));
+  Object.values(logs).forEach(l=>{if(l.swap)DAY(l.type).ex.forEach(e=>{if(l.swap[e.id]&&hasEx(l,l.swap[e.id].id))add(swapOf(e,l))});(l.extra||[]).forEach(x=>{if(has1(l,x))add(x)})});return out};
 const $=id=>document.getElementById(id),SC=document.getElementById('scr');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -469,12 +469,13 @@ const hasEx=(l,id)=>good((l.sets||{})[id]).length>0;
 const cGet=(l,ex)=>ex.leg&&l.type===ex.leg?l.run:(l.c||{})[ex.id];
 const cSet=(l,ex)=>{if(ex.leg&&l.type===ex.leg)return l.run=l.run||{};l.c=l.c||{};return l.c[ex.id]=l.c[ex.id]||{}};
 const hasC=(l,ex)=>+((cGet(l,ex)||{}).km)>0;
-const hasS=(l,ex)=>{const r=(l.c||{})[ex.id];if(!r)return false;return kind(ex)==='climb'?!!r.g||+r.tot>0:+r.min>0||+r.runs>0||+r.score>0};
-const sTxt=(ex,r)=>{if(!r)return'';const p=[];
+const hasS=(l,ex)=>{const r=(l.c||{})[ex.id];if(!r)return false;if(kind(ex)==='cnt')return +r.v>0;return kind(ex)==='climb'?!!r.g||+r.tot>0:+r.min>0||+r.runs>0||+r.score>0};
+const sTxt=(ex,r)=>{if(!r)return'';const p=[];if(kind(ex)==='cnt'){if(+r.v)p.push(fmt(+r.v)+' '+ex.u);if(+r.min)p.push(fmtT(+r.min));return p.join(' · ')}
   if(kind(ex)==='climb'){if(r.g)p.push(`hardest ${r.g}${+r.n>1?' × '+r.n:''}`);if(+r.tot)p.push(`${r.tot} climbs`)}
   else{if(r.wod)p.push(r.wod+(+r.score?' · '+r.score+' rounds':''));else if(+r.score)p.push(r.score+' rounds');if(+r.runs)p.push(r.runs+' runs')}
   if(+r.min)p.push(fmtT(+r.min));if(+r.rpe)p.push('effort '+r.rpe+'/10');return p.join(' · ')};
 function cmpS(ex,a,b){if(!a||!b)return null;
+  if(kind(ex)==='cnt'){if(ex.track)return null;const va=+a.v,vb=+b.v;if(!(va>0&&vb>0))return null;if(va!==vb)return(ex.low?va<vb:va>vb)?1:-1;if(+a.min>0&&+b.min>0&&ex.t)return +a.min<+b.min?1:+a.min>+b.min?-1:0;return 0}
   if(kind(ex)==='climb'){if(a.g&&b.g&&(a.gs||'fr')===(b.gs||'fr')){const L=GR[a.gs||'fr'],ia=L.indexOf(a.g),ib=L.indexOf(b.g);if(ia!==ib)return ia>ib?1:-1;
       const na=+a.n||1,nb=+b.n||1;if(na!==nb)return na>nb?1:-1}
     if(+a.tot>0&&+b.tot>0)return +a.tot>+b.tot?1:+a.tot<+b.tot?-1:0;return a.g&&b.g?0:null}
@@ -484,6 +485,9 @@ function cmpS(ex,a,b){if(!a||!b)return null;
   return null}
 const prevS=(ex,l)=>{const r=cGet(l,ex)||{};return past(x=>hasS(x,ex)&&!off(x)&&(ex.ss!=='cf'||!r.wod||((cGet(x,ex)||{}).wod||'').trim().toLowerCase()===r.wod.trim().toLowerCase()),l.date,l.type)[0]};
 function sGoal(ex){const pr=past(l=>hasS(l,ex)&&!off(l),today(),'')[0],r=pr&&cGet(pr,ex);
+  if(kind(ex)==='cnt'){if(ex.track)return{big:'Log it',why:`Track it over time in Progress. ${ex.low?'Lower is better.':'Higher is better.'}`,last:r};
+    if(!r)return{big:'Find your start',why:'First time: do what feels right and log it. Next time you get a number to beat.',last:r};
+    return{big:ex.low?`Under ${fmt(+r.v)} ${ex.u}`:`Beat ${fmt(+r.v)} ${ex.u}`,why:ex.t?`Last time ${fmt(+r.v)} ${ex.u}${+r.min?' in '+fmtT(+r.min):''}. Beat the number, or match it in less time.`:`Last time ${fmt(+r.v)} ${ex.u}.`,last:r}}
   if(kind(ex)==='climb'){const gs=gsOf(ex),L=GR[gs];
     if(!r||!r.g)return{big:'Find your level',why:'First time: climb what feels good and note your hardest grade. Next time you get a goal.',last:r};
     if((r.gs||'fr')!==gs)return{big:`Beat ${r.g}`,why:'Last time was logged in another grade system.',last:r};
@@ -528,15 +532,15 @@ const chk=v=>v==null?'':`<span class="chk ${CHK[v][0]}">${CHK[v][1]}</span>`;
 const plus1=(reps,ex,step)=>{const t=reps.slice(0,ex.s);while(t.length<ex.s)t.push(ex.lo);const i=t.indexOf(Math.min(...t));if(t[i]<ex.hi)t[i]=Math.min(ex.hi,t[i]+step);return t};
 const sum=a=>a.reduce((t,x)=>t+(+x||0),0);
 /* "60 kg × 8/8/8", "BW × 8/8/8", "+10 kg × 8/8", "30/30 s"; mixed weights: "60×8, 57.5×8" */
-function setsTxt(ex,sets){const k=kind(ex),u=k==='hold'?' s':' reps';
+function setsTxt(ex,sets){const k=kind(ex),u=k==='hold'?' s':ex.ru?' '+ex.ru:' reps';
   if(k!=='lift')return sets.map(x=>x.r??'–').join('/')+u;
   const ws=[...new Set(sets.filter(x=>x.r>0).map(x=>+x.w||0))];
   const wt=w=>ex.bw?(w?'+'+fmt(w)+' kg':'bodyweight'):fmt(w)+' kg';
-  if(ws.length<=1)return`${wt(ws[0]??0)} × ${sets.map(x=>x.r??'–').join('/')} reps`;
-  return sets.filter(x=>x.r>0).map(x=>wt(+x.w||0)+' × '+x.r).join(', ')+' reps'}
+  if(ws.length<=1)return`${wt(ws[0]??0)} × ${sets.map(x=>x.r??'–').join('/')}${u}`;
+  return sets.filter(x=>x.r>0).map(x=>wt(+x.w||0)+' × '+x.r).join(', ')+u}
 const goalTot=(ex,sets,w)=>sum(good(sets).filter(x=>kind(ex)!=='lift'||(+x.w||0)>=(w||0)).map(x=>x.r));
 function resHtml(ex,cs,s){
-  const done=good(cs),k=kind(ex),u=k==='hold'?' s':' reps';
+  const done=good(cs),k=kind(ex),u=k==='hold'?' s':ex.ru?' '+ex.ru:' reps';
   if(!done.length)return`<span>Today:</span> <b>–</b> <i>· tap ✓ after each set</i>`;
   const show=cs.slice(0,Math.max(ex.s,cs.length)).map(x=>x.r>0?x:{w:x.w,r:undefined});
   const txt=setsTxt(ex,ex.bw||k!=='lift'?show:show.map(x=>x.r>0?x:{w:done[0].w,r:undefined}));
@@ -591,7 +595,7 @@ const parseT=v=>{v=String(v).trim();if(!v)return undefined;let h=0,m=0,x=0;
   if(x>59||(h&&m>59))return NaN;return h*60+m+x/60};
 const pace=r=>{const km=+r.km,m=+r.min;if(!(km>0&&m>0))return'';return fmtT(m/km)+' /km'};
 const paceOf=(ex,r)=>{if(!r)return'';const km=+r.km,m=+r.min;if(!(km>0&&m>0))return'';
-  if(ex.sp==='swim')return fmtT(m/(km/100))+' /100 m';if(ex.sp==='row')return fmtT(m/(km/500))+' /500 m';if(ex.sp==='bike'||ex.sp==='skate')return fmt(km/(m/60))+' km/h';return fmtT(m/km)+' /km'};
+  if(ex.sp==='swim')return fmtT(m/(km/100))+' /100 m';if(ex.sp==='row')return fmtT(m/(km/500))+' /500 m';if(['bike','skate','inline','sup','kayak'].includes(ex.sp))return fmt(km/(m/60))+' km/h';return fmtT(m/km)+' /km'};
 
 /* ---------- MISSED DAY + FINISH ---------- */
 const did=l=>!!l&&(Object.values(l.sets||{}).some(x=>good(x).length)||+(l.run||{}).km>0||Object.values(l.c||{}).some(x=>!!x&&(+x.km>0||+x.min>0||!!x.g||+x.tot>0||+x.runs>0||+x.score>0))||Object.values(l.chk||{}).some(x=>(x||[]).length));
@@ -679,7 +683,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v23';
+const VER='v24';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -719,7 +723,7 @@ function headSum(ex,l){const k=kind(ex);
   if(k==='routine'){const d=((l.chk||{})[ex.id]||[]).length;return d>=ex.items.length?'✓ all '+d+' done':d?`${d} of ${ex.items.length} done`:`${ex.items.length} exercises`}
   const st=dones((l.sets||{})[ex.id]);if(st.length>=ex.s)return'✓ '+setsTxt(ex,st);if(st.length)return`${st.length} of ${ex.s} sets`;
   const s=sugLift(ex);return s.tgt?setsTxt(ex,s.tgt.map(r=>({w:s.w,r}))):s.big}
-function goalTag(ex,s){if(!s.tgt||!s.last)return'';const lw=Math.max(...s.last.map(x=>+x.w||0)),u=kind(ex)==='hold'?' s':' rep';
+function goalTag(ex,s){if(!s.tgt||!s.last)return'';const lw=Math.max(...s.last.map(x=>+x.w||0)),u=kind(ex)==='hold'?' s':ex.ru?' '+ex.ru:' rep';
   if(kind(ex)==='lift'&&s.w>lw)return`+${fmt(s.w-lw)} kg`;if(kind(ex)==='lift'&&s.w<lw)return`−${fmt(lw-s.w)} kg`;
   const d=sum(s.tgt)-sum(s.last.filter(x=>kind(ex)!=='lift'||(+x.w||0)===lw).map(x=>x.r));return d>0?`+${d}${u}${d>1&&u===' rep'?'s':''}`:'match last time'}
 function exHtml(ex,l,p){
@@ -728,11 +732,13 @@ function exHtml(ex,l,p){
   const wrap=b=>`<div class="ex${open?' open':''}${dn?' d':''}" data-exc="${id}">${head}<div class="exbody">${b}</div></div>`;
   const nx=`<button class="nextb" data-next="${id}"${dn?'':' hidden'}>Next exercise ›</button>`;
   if(isS(ex)){
-    const s=sGoal(ex),r=cGet(l,ex)||{},pr=off(l)?null:prevS(ex,l),tk=sid()+'|'+id,cl=k==='climb';
+    const s=sGoal(ex),r=cGet(l,ex)||{},pr=off(l)?null:prevS(ex,l),tk=sid()+'|'+id,cl=k==='climb',cn1=k==='cnt';
     const tm=`<div><label class="f" for="min-${id}">Time</label><input id="min-${id}" data-c="${id}" data-r="min" inputmode="decimal" placeholder="1:00:00" value="${esc(badT[tk]??fmtT(+r.min))}"${badT[tk]!=null?' aria-invalid="true"':''} aria-describedby="terr-${id}"></div>`;
     const nm=(f,lab,v,im='numeric')=>`<div><label class="f" for="${f}-${id}">${lab}</label><input id="${f}-${id}" data-c="${id}" data-r="${f}" inputmode="${im}" value="${esc(v??'')}"></div>`;
     let f='';
-    if(cl){const gs=gsOf(ex),L=GR[gs],cur=r.g&&(r.gs||'fr')===gs?r.g:'';
+    if(cn1){f=ex.sc?`<div><label class="f" for="v-${id}">${esc(ex.ul||'Score')}</label><select id="v-${id}" data-c="${id}" data-r="v"><option value="">–</option>${Array.from({length:ex.sc},(_,i)=>`<option${+r.v===i+1?' selected':''}>${i+1}</option>`).join('')}</select></div>`
+       :nm('v',esc(ex.ul||ex.u[0].toUpperCase()+ex.u.slice(1)),r.v,'decimal');if(ex.t)f+=tm}
+    else if(cl){const gs=gsOf(ex),L=GR[gs],cur=r.g&&(r.gs||'fr')===gs?r.g:'';
       f=`<div><label class="f" for="g-${id}">Hardest grade</label><select id="g-${id}" data-c="${id}" data-r="g"><option value="">–</option>${L.map(g=>`<option${g===cur?' selected':''}>${g}</option>`).join('')}</select></div>`
        +nm('n','Times at that grade',r.n)+nm('tot','Climbs in total',r.tot)+tm
        +`<div><label class="f" for="gs-${id}">Grades</label><select id="gs-${id}" data-gsys="${cgrp(ex)}">${(cgrp(ex)==='boulder'?['font','v']:['fr','yds']).map(x=>`<option value="${x}"${x===gs?' selected':''}>${GSN[x]}</option>`).join('')}</select></div>`}
@@ -741,7 +747,7 @@ function exHtml(ex,l,p){
       f+=`<div><label class="f" for="rpe-${id}">Effort (1–10)</label><select id="rpe-${id}" data-c="${id}" data-r="rpe"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${+r.rpe===n?' selected':''}>${n}</option>`).join('')}</select></div>`}
     return wrap(`<div class="gl"><b>${esc(s.big)}</b><span data-cchk="${id}">${pr?chk(cmpS(ex,r,cGet(pr,ex))):''}</span></div>
     <div class="lt">${s.last?'Last time '+esc(sTxt(ex,s.last)):'First time'}</div>
-    <details class="whyd"><summary>${cl||ex.ss==='cf'?'Why this goal?':'How it works'}</summary><p>${esc(s.why)}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>
+    <details class="whyd"><summary>${cl||ex.ss==='cf'||(cn1&&!ex.track)?'Why this goal?':'How it works'}</summary><p>${esc(s.why)}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>
     <div class="g3">${f}</div><div class="ferr" id="terr-${id}" aria-live="polite">${badT[tk]!=null?TERR:''}</div>${nx}${histHtml(ex)}`)}
   if(k==='cardio'){
     const s=nextC(ex),r=cGet(l,ex)||{},cap=capOf(ex),pr=off(l)?null:past(x=>hasC(x,ex)&&!off(x))[0],U=UNIT(ex);
@@ -758,12 +764,12 @@ function exHtml(ex,l,p){
     const done=(l.chk||{})[ex.id]||[];
     return wrap(`<div class="lt">Tick what you did. <span class="chk s" data-rcount="${id}">${done.length}/${ex.items.length}</span></div><ul class="rt">${ex.items.map(([n,h],i)=>`<li><label><input type="checkbox" data-rt="${id}" data-i="${i}"${done.includes(i)?' checked':''}><span>${esc(n)}</span></label>${h?`<details><summary>How</summary><p>${esc(h)}</p></details>`:''}</li>`).join('')}</ul>${nx}`)}
   const s=sugLift(ex),sets=((l.sets||{})[ex.id]||[]).slice();while(sets.length<ex.s)sets.push({});
-  const pr=off(l)?null:past(x=>hasEx(x,ex.id)&&!off(x))[0],kgcol=k==='lift',unit=k==='hold'?'sec':'reps';
+  const pr=off(l)?null:past(x=>hasEx(x,ex.id)&&!off(x))[0],kgcol=k==='lift',unit=k==='hold'?'sec':ex.ru||'reps';
   const rng=ex.lo===ex.hi?ex.lo:ex.lo+'–'+ex.hi,gt=goalTag(ex,s);
   const goal=s.tgt?setsTxt(ex,s.tgt.map(r=>({w:s.w,r}))):s.big;
   return wrap(`<div class="gl"><b>${esc(goal)}</b>${gt?`<span class="gt">${esc(gt)}</span>`:''}<span data-chk="${id}">${pr&&!ex.warm?liveChk(ex,sets,pr.sets[ex.id]):''}</span></div>
-    <div class="lt">${ex.warm?esc(s.why):s.last?'Last time '+esc(setsTxt(ex,s.last)):`First time: ${ex.s} sets of ${rng}${k==='hold'?' seconds':' reps'}`}${ex.orig?` · instead of ${esc(ex.orign)} today`:ex.extra?' · added today':''}</div>
-    ${ex.warm?'':`<details class="whyd"><summary>Why this goal?</summary><p>${esc(s.why)}</p><p class="meta">${ex.s} sets of ${rng}${k==='hold'?' seconds':' reps'}${ex.bw?', with added weight':k!=='lift'?', bodyweight':''}${ex.rest?` · rest ${fmtT(ex.rest/60)}`:''}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>`}
+    <div class="lt">${ex.warm?esc(s.why):s.last?'Last time '+esc(setsTxt(ex,s.last)):`First time: ${ex.s} sets of ${rng}${k==='hold'?' seconds':ex.ru?' '+ex.ru:' reps'}`}${ex.orig?` · instead of ${esc(ex.orign)} today`:ex.extra?' · added today':''}</div>
+    ${ex.warm?'':`<details class="whyd"><summary>Why this goal?</summary><p>${esc(s.why)}</p><p class="meta">${ex.s} sets of ${rng}${k==='hold'?' seconds':ex.ru?' '+ex.ru:' reps'}${ex.bw?', with added weight':k!=='lift'?', bodyweight':''}${ex.rest?` · rest ${fmtT(ex.rest/60)}`:''}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>`}
     ${ex.tip?`<div class="tip">📌 ${esc(ex.tip)}</div>`:''}
     <div class="sets${kgcol?'':' one'}"><i></i>${kgcol?`<div class="h">${ex.bw&&!ex.warm?'extra kg':ex.per==='hand'?'kg per hand':'kg'}</div>`:''}<div class="h">${unit}${ex.side==='side'?' per side':''}</div><div class="h" style="text-align:center">done</div>
     ${sets.map((x,i)=>`<span>${i+1}</span>${kgcol?`<div class="${sDone(x)?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} kg" inputmode="decimal" data-e="${id}" data-i="${i}" data-k="w" enterkeyhint="next" value="${esc(x.w??(s.w??''))}"></div>`:''}<div class="${sDone(x)?'done':''}"><input aria-label="${esc(ex.n)} set ${i+1} ${unit}" inputmode="numeric" data-e="${id}" data-i="${i}" data-k="r" enterkeyhint="next" placeholder="${(s.tgt||[])[i]??''}" value="${esc(x.r??'')}"></div><button class="ok${sDone(x)?' on':''}" data-ok="${id}" data-i="${i}" aria-pressed="${sDone(x)}" aria-label="${esc(ex.n)} set ${i+1} done">✓</button>`).join('')}</div>
@@ -890,12 +896,13 @@ function renderWeeks(){
       <div class="meta" style="text-align:right"><b class="chk u">↑ ${up}</b> &nbsp;<b class="chk s">= ${eq}</b> &nbsp;<b class="chk d">↓ ${dn}</b><br>vs. the time before</div></div>${ups.size||skip.length||dns.size?`<div class="rev">${ups.size?`<div><b class="chk u" style="margin:0">↑</b> Better: ${esc([...ups].join(', '))}</div>`:''}${dns.size?`<div><b class="chk d" style="margin:0">↓</b> Watch: ${esc([...dns].join(', '))}</div>`:''}${skip.length?`<div class="meta">Skipped: ${esc(skip.join(', '))}</div>`:''}</div>`:''}${rows}</div>`}).join('');
   wnav();requestAnimationFrame(()=>{const el=$('weeks').children[weekIdx];if(el)$('weeks').scrollLeft=el.offsetLeft-$('weeks').offsetLeft});
 }
-const chartOf=e=>kind(e)!=='cardio'?kind(e):e.chart==='dist'||e.cut?'dist':e.sp==='bike'||e.sp==='skate'?'speed':'pace';
+const chartOf=e=>kind(e)!=='cardio'?kind(e):e.chart==='dist'||e.cut?'dist':['bike','skate','inline','sup','kayak'].includes(e.sp)?'speed':'pace';
 const SERIES=()=>allEx().map(e=>{const c=chartOf(e),b=e.n.replace(/,.*$/,'');return{id:e.id,n:c==='dist'?b+' distance':c==='pace'?b+' pace':c==='speed'?b+' speed':b,ex:e,c}});
 function seriesPts(id){
   const s=SERIES().find(x=>x.id===id);if(!s)return[];const e=s.ex;
   if(s.c==='dist'||s.c==='pace'||s.c==='speed')return sorted().filter(l=>hasC(l,e)&&(s.c==='dist'||+cGet(l,e).min>0)).map(l=>{const r=cGet(l,e),km=+r.km;
     return{d:l.date,y:s.c==='dist'?km:s.c==='speed'?km/(+r.min/60):+r.min/(e.unit==='m'?km/(e.sp==='row'?500:100):km),hr:+r.hr||0}});
+  if(s.c==='cnt')return sorted().filter(l=>hasS(l,e)).map(l=>({d:l.date,y:+cGet(l,e).v}));
   if(s.c==='reps'||s.c==='hold')return sorted().filter(l=>hasEx(l,id)).map(l=>({d:l.date,y:Math.max(...good(l.sets[id]).map(x=>x.r))}));
   return sorted().filter(l=>hasEx(l,id)).map(l=>({d:l.date,y:best(e,l.sets[id])}));
 }
@@ -927,10 +934,10 @@ function renderChart(){
   const s=S.find(x=>x.id===exSel);$('preal').innerHTML='';if(!s){$('pstats').innerHTML='';chart($('pchart'),[],{empty:'Nothing to show yet'});return}
   document.querySelectorAll('[data-rng]').forEach(b=>b.classList.toggle('on',+b.dataset.rng===rng));$('pdet').hidden=true;
   const c=s.c,e=s.ex,from=rng?addDays(today(),-rng):'',raw=seriesPts(exSel).filter(p=>p.d>=from),pts=mode==='avg'?avgWeeks(raw):raw;
-  const f=c==='pace'?v=>fmtT(v):c==='dist'?v=>e.unit==='m'?String(Math.round(v)):fmt(v):c==='speed'?v=>fmt(v):v=>String(Math.round(v));
-  const unit=c==='pace'?(e.unit==='m'?' /100 m':' /km'):c==='dist'?(e.unit==='m'?' m':' km'):c==='speed'?' km/h':c==='reps'?' reps':c==='hold'?' s':' kg';
-  $('infot').innerHTML=c==='pace'?'Each dot is the pace of one session, with your average heart rate under it. A higher dot is faster. Progress means a faster pace at the same heart rate, or the same pace at a lower one.':
-    c==='speed'?'Each dot is your average speed for one ride.':c==='dist'?'Each dot is the distance of one session, building toward your goal.':
+  const f=c==='cnt'?v=>fmt(Math.round(v*10)/10):c==='pace'?v=>fmtT(v):c==='dist'?v=>e.unit==='m'?String(Math.round(v)):fmt(v):c==='speed'?v=>fmt(v):v=>String(Math.round(v));
+  const unit=c==='cnt'?' '+e.u:c==='pace'?(e.unit==='m'?(e.sp==='row'?' /500 m':' /100 m'):' /km'):c==='dist'?(e.unit==='m'?' m':' km'):c==='speed'?' km/h':c==='reps'?' reps':c==='hold'?' s':' kg';
+  $('infot').innerHTML=c==='cnt'?`Each dot is what you logged that day. ${e.low?'Lower is better.':'Higher is better.'}`:c==='pace'?'Each dot is the pace of one session, with your average heart rate under it. A higher dot is faster. Progress means a faster pace at the same heart rate, or the same pace at a lower one.':
+    c==='speed'?'Each dot is your average speed for one session.':c==='dist'?'Each dot is the distance of one session, building toward your goal.':
     c==='reps'?'Each dot is your best set: the most reps you did in one set that day.':c==='hold'?'Each dot is your longest hold that day, in seconds.':
    'The line above the chart shows what you really lifted: last time against the time before. <b>The dots are your estimated 1RM</b>, not a weight you lifted. It combines weight and reps into one number: roughly the weight you could lift once, weight × (1 + reps ÷ 30). So going from 80 kg × 8 to 80 kg × 9 moves the dot up, just like adding weight does. For pull-ups, chin-ups, dips and leg raises your body weight from the latest weigh-in is included. The white dot is your start.';
   if(!raw.length){$('pstats').innerHTML='';chart($('pchart'),[],{empty:rng&&seriesPts(exSel).length?'Nothing logged in this time range':'Log this exercise to get your first dot'});return}
@@ -944,7 +951,7 @@ function renderChart(){
   const a=raw[0],b=raw[raw.length-1],ch=b.y-a.y;
   const chs=c==='pace'?(ch<=0?'−':'+')+fmtT(Math.abs(ch)):(ch>=0?'+':'−')+f(Math.abs(ch));
   const E='';if(c==='lift')$('preal').innerHTML+='<div class="meta" style="margin-top:8px">Below: your estimated 1RM, roughly what you could lift once. Not a weight you lifted.</div>';$('pstats').innerHTML=`<div><span>${E}${E?'start':'Start'} · ${nice(a.d)}</span><b>${f(a.y)}${unit}</b></div><div><span>${E}${E?'latest':'Latest'} · ${nice(b.d)}</span><b>${f(b.y)}${unit}</b></div><div><span>${c==='pace'?'Latest HR':'Change'}</span><b>${c==='pace'?(b.hr||'–'):chs+unit}</b></div>`;
-  chart($('pchart'),pts,{fy:f,invert:c==='pace',hr:c==='pace',empty:''});
+  chart($('pchart'),pts,{fy:f,invert:c==='pace'||(c==='cnt'&&!!e.low),hr:c==='pace',empty:''});
 }
 
 /* ---------- FOOD ---------- */
@@ -952,7 +959,7 @@ const JOB={desk:1.5,feet:2.5,heavy:4.5};
 function trainKcal(t,kg){const d=DAY(t);let tr=0;
   if(d.ex.some(e=>!e.warm&&['lift','reps','hold'].includes(kind(e))&&!/Abs/.test(e.tag||'')))tr+=4*kg;
   if(d.ex.some(e=>/Abs/.test(e.tag||'')))tr+=0.5*kg;
-  d.ex.forEach(e=>{const k=kind(e);if(k==='cardio'){const v=nextC(e).km,dist=e.unit==='m'?v/1000:v;tr+=(({bike:.3,swim:3.5,skate:.45,row:1,xc:.8,hike:1})[e.sp]??0.9)*kg*dist}else if(isS(e)){tr+=3*kg}else if(k==='routine')tr+=0.5*kg});
+  d.ex.forEach(e=>{const k=kind(e);if(k==='cardio'){const v=nextC(e).km,dist=e.unit==='m'?v/1000:v;tr+=(({bike:.3,swim:3.5,skate:.45,inline:.45,sup:.4,kayak:.4,row:1,xc:.8,hike:1})[e.sp]??0.9)*kg*dist}else if(isS(e)){tr+=3*kg}else if(k==='routine')tr+=0.5*kg});
   return tr}
 const longRun=t=>{const e=DAY(t).ex.find(e=>kind(e)==='cardio'&&e.sp==='run'&&e.cut);return e?nextC(e).km:0};
 function plan(){
@@ -1002,6 +1009,35 @@ const PRE={
   lift:['Weights (kg × reps)','Strength',{n:'New exercise',s:3,lo:8,hi:12,inc:2.5}],
   reps:['Bodyweight reps','Strength',{n:'New exercise',k:'reps',s:3,lo:8,hi:15}],
   hold:['Hold (seconds)','Strength',{n:'New hold',k:'hold',s:3,lo:20,hi:60}],
+  squat:['Back squat','Common lifts',{n:'Back squat',s:3,lo:5,hi:8,inc:2.5}],
+  benchp:['Bench press','Common lifts',{n:'Bench press',s:3,lo:6,hi:10,inc:2.5}],
+  dl:['Deadlift','Common lifts',{n:'Deadlift',s:3,lo:5,hi:8,inc:2.5}],
+  ohp:['Overhead press','Common lifts',{n:'Overhead press',s:3,lo:6,hi:10,inc:2.5}],
+  bbrow:['Barbell row','Common lifts',{n:'Barbell row',s:3,lo:6,hi:10,inc:2.5}],
+  hipt:['Hip thrust','Common lifts',{n:'Hip thrust',s:3,lo:8,hi:12,inc:2.5}],
+  legpress:['Leg press','Common lifts',{n:'Leg press',s:3,lo:8,hi:12,inc:5}],
+  latpd:['Lat pulldown','Common lifts',{n:'Lat pulldown',s:3,lo:8,hi:12,inc:2.5}],
+  lunge:['Lunges','Common lifts',{n:'Lunges',s:3,lo:8,hi:12,inc:2,how:'Reps per leg. The kg is the total of both dumbbells.'}],
+  curlp:['Bicep curl','Common lifts',{n:'Bicep curl',s:3,lo:8,hi:12,inc:1}],
+  tpd:['Tricep pushdown','Common lifts',{n:'Tricep pushdown',s:3,lo:10,hi:15,inc:2.5}],
+  pullupw:['Pull-up','Common lifts',{n:'Pull-up',s:3,lo:6,hi:10,inc:2.5,bw:1}],
+  dipw:['Dips','Common lifts',{n:'Dips',s:3,lo:8,hi:12,inc:2.5,bw:1}],
+  pushup:['Push-ups','Common lifts',{n:'Push-ups',k:'reps',s:3,lo:10,hi:20}],
+  kbs:['Kettlebell swing','Strength extras',{n:'Kettlebell swing',s:3,lo:15,hi:20,inc:4}],
+  carry:["Farmer's carry",'Strength extras',{n:"Farmer's carry",s:3,lo:20,hi:40,inc:2,ru:'m',how:'A dumbbell or kettlebell in each hand, walk tall. The kg is one hand, the metres are one set.'}],
+  sled:['Sled push or pull','Strength extras',{n:'Sled push',s:4,lo:20,hi:30,inc:10,ru:'m',how:'The kg is the weight on the sled, the metres are one push.'}],
+  plank:['Plank','Strength extras',{n:'Plank',k:'hold',s:3,lo:30,hi:60}],
+  wallsit:['Wall sit','Strength extras',{n:'Wall sit',k:'hold',s:3,lo:30,hi:60}],
+  'mx-burpee':['Burpees max test','Strength extras',{n:'Burpees max test',k:'reps',s:1,lo:10,hi:60,how:'One set: as many as you can in good form, no long rests.'}],
+  'mx-pushup':['Push-up max test','Strength extras',{n:'Push-up max test',k:'reps',s:1,lo:10,hi:60,how:'One set: as many as you can with a straight body, chest to fist height.'}],
+  'mx-pullup':['Pull-up max test','Strength extras',{n:'Pull-up max test',k:'reps',s:1,lo:3,hi:30,how:'One set: dead hang to chin over the bar, as many as you can.'}],
+  handstand:['Handstand hold','Skills and flexibility',{n:'Handstand hold',k:'hold',s:3,lo:10,hi:30,how:'Against the wall at first. Hands shoulder-width, push the floor away, body in one line.'}],
+  lsit:['L-sit','Skills and flexibility',{n:'L-sit',k:'hold',s:3,lo:10,hi:20,how:'On parallettes or the floor: arms straight, legs straight out in front.'}],
+  muscleup:['Muscle-up','Skills and flexibility',{n:'Muscle-up',k:'reps',s:3,lo:1,hi:5}],
+  splits:['Splits','Skills and flexibility',{n:'Splits',k:'cnt',u:'out of 5',sc:5,ul:'Score (5 = full split)'}],
+  toetouch:['Toe touch','Skills and flexibility',{n:'Toe touch',k:'cnt',u:'out of 5',sc:5,ul:'Score (5 = palms flat on the floor)'}],
+  pilates:['Pilates','Skills and flexibility',{n:'Pilates',k:'sess'}],
+  stretch:['Stretching','Skills and flexibility',{n:'Stretching',k:'sess'}],
   run:['Easy run','Running',{n:'Easy run',sp:'run',start:5,step:.5,max:10,cap:'easyCap'}],
   'run-int':['Intervals','Running',{n:'Intervals',sp:'run',start:5,step:.5,max:10,how:'10 minutes easy. Then 6 × 400 m fast with 90 seconds of easy jogging between. 10 minutes easy to finish. Log the whole run.'}],
   'run-tempo':['Tempo run','Running',{n:'Tempo run',sp:'run',start:6,step:.5,max:12,how:'10 minutes easy, then 20 to 30 minutes comfortably hard (a few words, no chatting), then easy to finish.'}],
@@ -1015,8 +1051,24 @@ const PRE={
   xc:['Cross-country skiing','Snow and ice',{n:'Cross-country skiing',sp:'xc',start:8,step:1,max:30,how:'Classic or skate: write which one in the notes.'}],
   ski:['Downhill skiing','Snow and ice',{n:'Downhill skiing',k:'sess',ss:'ski'}],
   skate:['Ice skating','Snow and ice',{n:'Ice skating',sp:'skate',start:10,step:1,max:30}],
+  stairs:['Stair climber or stairs','Cardio machines',{n:'Stair climber',k:'cnt',u:'floors',t:1}],
+  ellip:['Elliptical','Cardio machines',{n:'Elliptical',k:'cnt',u:'kcal',t:1,ul:'Calories (kcal)'}],
+  skierg:['Ski erg','Cardio machines',{n:'Ski erg',k:'cnt',u:'kcal',t:1,ul:'Calories (kcal)'}],
+  airbike:['Assault bike','Cardio machines',{n:'Assault bike',k:'cnt',u:'kcal',t:1,ul:'Calories (kcal)'}],
+  rope:['Jump rope','Cardio machines',{n:'Jump rope',k:'cnt',u:'skips',t:1}],
+  steps:['Daily steps','Cardio machines',{n:'Daily steps',k:'cnt',u:'steps'}],
   row:['Rowing machine','More cardio',{n:'Rowing',sp:'row',unit:'m',start:2000,step:250,max:10000}],
   hike:['Hiking','More cardio',{n:'Hike',sp:'hike',start:8,step:1,max:25,dist:1,up:1,chart:'dist'}],
+  inline:['Inline skating','More cardio',{n:'Inline skating',sp:'inline',start:10,step:1,max:30}],
+  sup:['SUP (stand-up paddle)','More cardio',{n:'SUP',sp:'sup',start:4,step:.5,max:15}],
+  kayak:['Kayaking','More cardio',{n:'Kayaking',sp:'kayak',start:5,step:1,max:20}],
+  race5:['Race: 5 km','Races',{n:'5 km race',sp:'run',start:5,step:0,max:5,first:'Run 5 km as fast as you can hold for the whole distance.'}],
+  race10:['Race: 10 km','Races',{n:'10 km race',sp:'run',start:10,step:0,max:10,first:'Run 10 km as fast as you can hold for the whole distance.'}],
+  racehm:['Race: half marathon','Races',{n:'Half marathon',sp:'run',start:21.1,step:0,max:21.1,first:'21.1 km at a pace you can hold. Start a little slower than you think.'}],
+  rhr:['Resting heart rate','Body and health',{n:'Resting heart rate',k:'cnt',u:'bpm',low:1,track:1,how:'Measure it in the morning before you get up.'}],
+  sleep:['Sleep','Body and health',{n:'Sleep',k:'cnt',u:'hours',track:1}],
+  waist:['Waist','Body and health',{n:'Waist',k:'cnt',u:'cm',low:1,track:1,how:'At the belly button, relaxed, in the morning.'}],
+  vo2:['VO2 max','Body and health',{n:'VO2 max',k:'cnt',u:'ml/kg/min',track:1,how:'From your watch or a lab test.'}],
   'cl-boulder':['Bouldering','Climbing',{n:'Bouldering',k:'climb',cs:'boulder'}],
   'cl-top':['Top rope','Climbing',{n:'Top rope',k:'climb',cs:'top'}],
   'cl-lead':['Lead climbing','Climbing',{n:'Lead climbing',k:'climb',cs:'lead'}],
@@ -1046,7 +1098,7 @@ function exEdit(did,i,e){const pk=kOpt(e),k=kind(e),a=`data-ed="${did}" data-i="
   else if(k==='cardio'){const u=e.unit==='m'?'m':'km';f=num('start',`Start (${u})`,e.start)+num('step',`Add each time (${u})`,e.step)+num('max',`Max (${u})`,maxOf(e))
     +`<div><label class="f">Heart rate cap</label><select ${a} data-f="cap"><option value="">None</option><option value="easyCap"${e.cap==='easyCap'?' selected':''}>Easy (${prof.easyCap})</option><option value="longCap"${e.cap==='longCap'?' selected':''}>Long (${prof.longCap})</option></select></div>
     <div><label class="f">Every 4th easier?</label><select ${a} data-f="cut"><option value="">No</option><option value="1"${e.cut?' selected':''}>Yes (long sessions)</option></select></div>`}
-  else f=`<p class="note" style="grid-column:1/-1">${k==='climb'?'You log your hardest grade, how many times you topped it and your total climbs.':'You log time and effort'+(e.ss==='ski'?', plus runs.':e.ss==='cf'?', plus the workout name and rounds.':'.')}</p>`;
+  else f=`<p class="note" style="grid-column:1/-1">${k==='cnt'?`You log ${esc(e.u)}${e.t?' and time':''}.`:k==='climb'?'You log your hardest grade, how many times you topped it and your total climbs.':'You log time and effort'+(e.ss==='ski'?', plus runs.':e.ss==='cf'?', plus the workout name and rounds.':'.')}</p>`;
   return`<div class="eex"><div class="g2"><div><label class="f">Type</label><select ${a} data-f="kind">${preOpts(pk)}</select></div><div><label class="f">Name</label><input ${a} data-f="n" value="${esc(e.n)}"></div></div>
     <div class="g3">${f}</div>${k!=='routine'?`<label class="f">How to do it (optional)</label><textarea ${a} data-f="how" rows="2">${esc(e.how||'')}</textarea>`:''}
     <div class="row">${i?`<button class="linkb" data-exup="${did}" data-i="${i}">Move up</button>`:''}<button class="linkb" data-exdel="${did}" data-i="${i}">Remove</button></div></div>`}
@@ -1061,7 +1113,7 @@ let onbSel='basic';
 const ONB={basic:['gym + running','Push, pull and legs with weights, an easy run and a long run.'],iron:['swim · bike · run','Toward a full or half Ironman, with two short strength days.'],home:['no gym needed','Bodyweight, handstands, mobility, yoga and two runs.'],own:['your way','Your days, your exercises, and as many rest days as you want.']};
 function renderOnb(){const show=!Object.keys(logs).length&&!prof.prog&&!prof.onb;$('onb').hidden=!show;if(!show)return;
   const wk7=k=>`<div class="wk7">${ORDER.map(d=>{const t=PROGS[k].week[d]||'rest',n=t==='rest'?'Rest':(DAY(t).s||DAY(t).n).replace(/ \+ .*/,'').replace(/^Easy run$/,'Run').replace(/^Long run$/,'Long');return`<i>${DAYS[d].slice(0,3)}<b>${esc(n)}</b></i>`}).join('')}</div>`;
-  $('onbl').innerHTML=['own','basic','iron','home'].map(k=>`<button class="oc" data-onbsel="${k}" aria-pressed="${onbSel===k}"><b>${k==='own'?'Make your own':k==='home'?'Home':PNAMES[k]}<small>${ONB[k][0]}</small></b><span>${ONB[k][1]}</span>${onbSel===k&&k!=='own'?wk7(k):''}</button>`).join('')
+  $('onbl').innerHTML=['basic','iron','home','own'].map(k=>`<button class="oc" data-onbsel="${k}" aria-pressed="${onbSel===k}"><b>${k==='own'?'Make your own':k==='home'?'Home':PNAMES[k]}<small>${ONB[k][0]}</small></b><span>${ONB[k][1]}</span>${onbSel===k&&k!=='own'?wk7(k):''}</button>`).join('')
    +`<button class="start" data-onb="${onbSel}">${onbSel==='own'?'Make my own plan →':`Start with ${onbSel==='home'?'Home':PNAMES[onbSel]} →`}</button>`}
 
 /* ---------- REMINDERS: a daily push at your training time, sent by a free Cloudflare Worker (see /workout/reminders/worker.js) ----------
@@ -1098,10 +1150,10 @@ function renderPlan(){
   $('pcur').innerHTML=`<div class="pname">${esc(p.n)}</div><p class="note" style="margin-top:4px">${esc(p.desc||'')}</p>
    ${cu==='iron'?`<div style="margin-top:8px"><label class="f" for="imGoal">Building toward</label><select id="imGoal"><option value="full"${prof.imGoal!=='half'?' selected':''}>Full Ironman (226 km)</option><option value="half"${prof.imGoal==='half'?' selected':''}>Half Ironman 70.3 (113 km)</option></select></div>`:''}
    <div class="pweek">${weekList(p)}</div>`;
-  $('plist').innerHTML=`<div class="pcard${cu==='custom'?' on':''}"><div class="hd"><b>Make your own</b>${cu==='custom'?'<span class="chk u">In use</span>':prof.custom?'<button class="btn" data-use="custom">Use this</button>':''}</div>
+  $('plist').innerHTML=['basic','iron','home'].map(k=>`<div class="pcard${cu===k?' on':''}"><div class="hd"><b>${PNAMES[k]}</b>${cu===k?'<span class="chk u">In use</span>':`<button class="btn" data-use="${k}">Use this</button>`}</div><p class="note">${esc(PROGS[k].desc)}</p></div>`).join('')
+   +`<div class="pcard${cu==='custom'?' on':''}"><div class="hd"><b>Make your own</b>${cu==='custom'?'<span class="chk u">In use</span>':prof.custom?'<button class="btn" data-use="custom">Use this</button>':''}</div>
      <p class="note">Pick your own days and exercises: weights, bodyweight, holds, runs, rides, swims or a mobility checklist. Set any day to Rest, as many as you like.${prof.custom?` Saved: <b>${esc(prof.custom.n)}</b>.`:''}</p>
-     <div class="row">${['empty','basic','iron','home'].map(k=>`<button class="btn" data-new="${k}">${k==='empty'?'Start empty':'Copy '+PNAMES[k]}</button>`).join('')}</div></div>`
-   +['basic','iron','home'].map(k=>`<div class="pcard${cu===k?' on':''}"><div class="hd"><b>${PNAMES[k]}</b>${cu===k?'<span class="chk u">In use</span>':`<button class="btn" data-use="${k}">Use this</button>`}</div><p class="note">${esc(PROGS[k].desc)}</p></div>`).join('');
+     <div class="row">${['empty','basic','iron','home'].map(k=>`<button class="btn" data-new="${k}">${k==='empty'?'Start empty':'Copy '+PNAMES[k]}</button>`).join('')}</div></div>`;
   $('pedit').innerHTML=cu==='custom'?editorHtml(prof.custom):'';
   $('pedit').hidden=cu!=='custom';
 }
