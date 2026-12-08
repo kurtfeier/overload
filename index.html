@@ -102,7 +102,7 @@ tr.now td{font-weight:800}
 .exb{display:flex;gap:18px;flex-wrap:wrap}.exb .add{color:var(--grey)}
 .mv{margin-top:14px}.mv summary{cursor:pointer;color:var(--grey);font-size:14px;min-height:40px;display:flex;align-items:center}.mv .row{display:flex;gap:8px;margin-top:6px}.mv .row input{flex:1}
 .hist{margin-top:6px}.hist summary,.swl{cursor:pointer;color:var(--grey);font-size:14px;min-height:36px;display:inline-flex;align-items:center}.hist ul{list-style:none;padding:0;margin:4px 0 0;font-size:14px}.hist li{padding:4px 0;border-top:1px solid var(--line)}.hist li span{display:inline-block;min-width:5.5em;color:var(--grey)}
-.swl{background:none;border:0;padding:0 0 0 10px;text-decoration:underline}.swf{display:flex;gap:8px;margin-top:8px}.swf input{flex:1}#addxf .swf{flex-wrap:wrap}#addxf .swf select{flex:1 1 100%}
+.swl{background:none;border:0;padding:0 0 0 10px;text-decoration:underline}.swf{display:flex;gap:8px;margin-top:8px}.swf input{flex:1}#addxf .swf{flex-wrap:wrap}#addxf .swf select{flex:1 1 100%}.axf{display:grid;gap:6px;margin-top:10px}.axf label.f{margin:6px 0 0}.axf .note{margin:2px 0 4px}.axf .btn{justify-self:start}
 .pdet{border:2px solid var(--ink);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:15px}.pdet .meta{margin-top:4px}.pdet .btn{margin-top:8px;min-height:40px}
 .rng{display:flex;gap:6px;margin-top:8px}.rng .btn{flex:1;min-height:40px}
 .tip{margin-top:8px;font-size:15px;font-weight:700}
@@ -469,10 +469,10 @@ const hasEx=(l,id)=>good((l.sets||{})[id]).length>0;
 const cGet=(l,ex)=>ex.leg&&l.type===ex.leg?l.run:(l.c||{})[ex.id];
 const cSet=(l,ex)=>{if(ex.leg&&l.type===ex.leg)return l.run=l.run||{};l.c=l.c||{};return l.c[ex.id]=l.c[ex.id]||{}};
 const hasC=(l,ex)=>+((cGet(l,ex)||{}).km)>0;
-const hasS=(l,ex)=>{const r=(l.c||{})[ex.id];if(!r)return false;if(kind(ex)==='cnt')return +r.v>0;return kind(ex)==='climb'?!!r.g||+r.tot>0:+r.min>0||+r.runs>0||+r.score>0};
+const hasS=(l,ex)=>{const r=(l.c||{})[ex.id];if(!r)return false;if(kind(ex)==='cnt')return +r.v>0;return kind(ex)==='climb'?!!r.g||+r.tot>0:+r.min>0||+r.runs>0||+r.score>0||!!(r.txt&&r.txt.trim())};
 const sTxt=(ex,r)=>{if(!r)return'';const p=[];if(kind(ex)==='cnt'){if(+r.v)p.push(fmt(+r.v)+' '+ex.u);if(+r.min)p.push(fmtT(+r.min));return p.join(' · ')}
   if(kind(ex)==='climb'){if(r.g)p.push(`hardest ${r.g}${+r.n>1?' × '+r.n:''}`);if(+r.tot)p.push(`${r.tot} climbs`)}
-  else{if(r.wod)p.push(r.wod+(+r.score?' · '+r.score+' rounds':''));else if(+r.score)p.push(r.score+' rounds');if(+r.runs)p.push(r.runs+' runs')}
+  else{if(r.txt&&r.txt.trim())p.push(r.txt.trim());if(r.wod)p.push(r.wod+(+r.score?' · '+r.score+' rounds':''));else if(+r.score)p.push(r.score+' rounds');if(+r.runs)p.push(r.runs+' runs')}
   if(+r.min)p.push(fmtT(+r.min));if(+r.rpe)p.push('effort '+r.rpe+'/10');return p.join(' · ')};
 function cmpS(ex,a,b){if(!a||!b)return null;
   if(kind(ex)==='cnt'){if(ex.track)return null;const va=+a.v,vb=+b.v;if(!(va>0&&vb>0))return null;if(va!==vb)return(ex.low?va<vb:va>vb)?1:-1;if(+a.min>0&&+b.min>0&&ex.t)return +a.min<+b.min?1:+a.min>+b.min?-1:0;return 0}
@@ -495,6 +495,7 @@ function sGoal(ex){const pr=past(l=>hasS(l,ex)&&!off(l),today(),'')[0],r=pr&&cGe
     if(n>=3&&i<L.length-1)return{big:`Try ${L[i+1]}`,why:`You topped ${r.g} ${n} times last time. Time to try the next grade.`,last:r};
     return{big:`${r.g} × ${n+1}`,why:`Top ${r.g} one more time than last time. Once you top a grade 3 times, go one harder.`,last:r}}
   if(ex.ss==='cf')return{big:'Log your WOD',why:'Give it a name like Fran or Murph. Do the same named workout again and the app compares your time, or your rounds for an AMRAP.',last:r};
+  if(ex.ss==='note')return{big:'Write it down',why:'Write what you did in your own words. Add the time if you like.',last:r};
   if(ex.ss==='ski')return{big:'Enjoy the snow',why:'Log your time on the slopes, how many runs and how hard it felt.',last:r};
   return{big:'Log it',why:'Log how long you played or trained and how hard it felt (1 is easy, 10 is all out).',last:r}}
 const has1=(l,ex)=>{const k=kind(ex);return isS(ex)?hasS(l,ex):k==='cardio'?hasC(l,ex):k==='routine'?((l.chk||{})[ex.id]||[]).length>0:hasEx(l,ex.id)};
@@ -683,7 +684,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v24';
+const VER='v25';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -743,8 +744,9 @@ function exHtml(ex,l,p){
        +nm('n','Times at that grade',r.n)+nm('tot','Climbs in total',r.tot)+tm
        +`<div><label class="f" for="gs-${id}">Grades</label><select id="gs-${id}" data-gsys="${cgrp(ex)}">${(cgrp(ex)==='boulder'?['font','v']:['fr','yds']).map(x=>`<option value="${x}"${x===gs?' selected':''}>${GSN[x]}</option>`).join('')}</select></div>`}
     else{if(ex.ss==='cf')f+=`<div style="grid-column:1/-1"><label class="f" for="wod-${id}">Workout name</label><input id="wod-${id}" data-c="${id}" data-r="wod" maxlength="30" placeholder="e.g. Fran, Murph, or today's WOD" value="${esc(r.wod??'')}"></div>`;
+      if(ex.ss==='note')f+=`<div style="grid-column:1/-1"><label class="f" for="txt-${id}">What you did</label><input id="txt-${id}" data-c="${id}" data-r="txt" maxlength="120" placeholder="Write anything" value="${esc(r.txt??'')}"></div>`;
       f+=tm;if(ex.ss==='ski')f+=nm('runs','Runs',r.runs);if(ex.ss==='cf')f+=nm('score','Rounds (AMRAP)',r.score);
-      f+=`<div><label class="f" for="rpe-${id}">Effort (1–10)</label><select id="rpe-${id}" data-c="${id}" data-r="rpe"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${+r.rpe===n?' selected':''}>${n}</option>`).join('')}</select></div>`}
+      if(ex.ss!=='note')f+=`<div><label class="f" for="rpe-${id}">Effort (1–10)</label><select id="rpe-${id}" data-c="${id}" data-r="rpe"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${+r.rpe===n?' selected':''}>${n}</option>`).join('')}</select></div>`}
     return wrap(`<div class="gl"><b>${esc(s.big)}</b><span data-cchk="${id}">${pr?chk(cmpS(ex,r,cGet(pr,ex))):''}</span></div>
     <div class="lt">${s.last?'Last time '+esc(sTxt(ex,s.last)):'First time'}</div>
     <details class="whyd"><summary>${cl||ex.ss==='cf'||(cn1&&!ex.track)?'Why this goal?':'How it works'}</summary><p>${esc(s.why)}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>
@@ -1006,9 +1008,13 @@ const SHORT={'im-swim':'Swim + gym','im-bike1':'Bike','im-run1':'Run + swim','im
 Object.values(PROGS).forEach(p=>Object.entries(p.days).forEach(([id,d])=>{if(SHORT[id])d.s=SHORT[id]}));
 /* every type you can pick in Make your own and in "+ Add an exercise": [label, group, template] */
 const PRE={
-  lift:['Weights (kg × reps)','Strength',{n:'New exercise',s:3,lo:8,hi:12,inc:2.5}],
-  reps:['Bodyweight reps','Strength',{n:'New exercise',k:'reps',s:3,lo:8,hi:15}],
-  hold:['Hold (seconds)','Strength',{n:'New hold',k:'hold',s:3,lo:20,hi:60}],
+  lift:['Weight and reps','Your own: any name',{n:'New exercise',s:3,lo:8,hi:12,inc:2.5}],
+  reps:['Reps only (no weight)','Your own: any name',{n:'New exercise',k:'reps',s:3,lo:8,hi:15}],
+  hold:['Time held (seconds)','Your own: any name',{n:'New hold',k:'hold',s:3,lo:20,hi:60}],
+  'own-dist':['Distance and time','Your own: any name',{n:'New activity',sp:'other',start:5,step:.5,max:20}],
+  'own-time':['Time and effort','Your own: any name',{n:'New activity',k:'sess'}],
+  'own-num':['Number + your unit','Your own: any name',{n:'New activity',k:'cnt',u:'times'}],
+  'own-note':['Just a note','Your own: any name',{n:'New activity',k:'sess',ss:'note'}],
   squat:['Back squat','Common lifts',{n:'Back squat',s:3,lo:5,hi:8,inc:2.5}],
   benchp:['Bench press','Common lifts',{n:'Bench press',s:3,lo:6,hi:10,inc:2.5}],
   dl:['Deadlift','Common lifts',{n:'Deadlift',s:3,lo:5,hi:8,inc:2.5}],
@@ -1081,6 +1087,8 @@ const PRE={
 const kOpt=e=>e.pre&&PRE[e.pre]?e.pre:kind(e)==='cardio'?(PRE[e.sp]?e.sp:'run'):PRE[kind(e)]?kind(e):'lift';
 const preOpts=sel=>{const g={};Object.entries(PRE).forEach(([k,[l,gr]])=>(g[gr]=g[gr]||[]).push(`<option value="${k}"${k===sel?' selected':''}>${esc(l)}</option>`));return Object.entries(g).map(([gr,o])=>`<optgroup label="${esc(gr)}">${o.join('')}</optgroup>`).join('')};
 const rid=p=>p+Math.random().toString(36).slice(2,8);
+const GENERIC=['New exercise','New hold','New activity'];
+function axHint(k){const e=newEx(k),kd=kind(e);return kd==='lift'?'You log kg and reps for each set.':kd==='reps'?'You log reps for each set.':kd==='hold'?'You log seconds for each set.':kd==='cardio'?'You log distance, time and heart rate.':kd==='routine'?'You tick off a checklist.':kd==='climb'?'You log your hardest grade and climbs.':kd==='cnt'?(k==='own-num'?'You log one number with your own unit.':`You log ${e.u}${e.t?' and time':''}.`):e.ss==='note'?'You write what you did in your own words, plus time if you like.':'You log time and effort'+(e.ss==='ski'?', plus runs.':e.ss==='cf'?', plus the workout name and rounds.':'.')}
 function newEx(k,n){const p=PRE[k]||PRE.lift,o=JSON.parse(JSON.stringify(p[2]));if(o.sp)o.k='cardio';o.id=rid('x');o.pre=k;if(n)o.n=n;return o}
 function copyProg(key){const p=PROGS[key],days={},map={};
   Object.entries(p.days).forEach(([id,d])=>{const nid='c-'+id;map[id]=nid;days[nid]={n:d.n,ex:JSON.parse(JSON.stringify(d.ex)).map(e=>{if(typeof e.max==='object')e.max=maxOf(e);return e})}});
@@ -1098,8 +1106,9 @@ function exEdit(did,i,e){const pk=kOpt(e),k=kind(e),a=`data-ed="${did}" data-i="
   else if(k==='cardio'){const u=e.unit==='m'?'m':'km';f=num('start',`Start (${u})`,e.start)+num('step',`Add each time (${u})`,e.step)+num('max',`Max (${u})`,maxOf(e))
     +`<div><label class="f">Heart rate cap</label><select ${a} data-f="cap"><option value="">None</option><option value="easyCap"${e.cap==='easyCap'?' selected':''}>Easy (${prof.easyCap})</option><option value="longCap"${e.cap==='longCap'?' selected':''}>Long (${prof.longCap})</option></select></div>
     <div><label class="f">Every 4th easier?</label><select ${a} data-f="cut"><option value="">No</option><option value="1"${e.cut?' selected':''}>Yes (long sessions)</option></select></div>`}
-  else f=`<p class="note" style="grid-column:1/-1">${k==='cnt'?`You log ${esc(e.u)}${e.t?' and time':''}.`:k==='climb'?'You log your hardest grade, how many times you topped it and your total climbs.':'You log time and effort'+(e.ss==='ski'?', plus runs.':e.ss==='cf'?', plus the workout name and rounds.':'.')}</p>`;
-  return`<div class="eex"><div class="g2"><div><label class="f">Type</label><select ${a} data-f="kind">${preOpts(pk)}</select></div><div><label class="f">Name</label><input ${a} data-f="n" value="${esc(e.n)}"></div></div>
+  else f=`<p class="note" style="grid-column:1/-1">${k==='cnt'&&pk!=='own-num'?`You log ${esc(e.u)}${e.t?' and time':''}.`:esc(axHint(pk))}</p>`;
+  if(pk==='own-num')f=`<div><label class="f">Unit</label><input ${a} data-f="u" maxlength="15" value="${esc(e.u||'')}"></div>`+f;
+  return`<div class="eex"><div class="g2"><div><label class="f">Name (type anything)</label><input ${a} data-f="n" value="${esc(e.n)}"></div><div><label class="f">How you log it</label><select ${a} data-f="kind">${preOpts(pk)}</select></div></div>
     <div class="g3">${f}</div>${k!=='routine'?`<label class="f">How to do it (optional)</label><textarea ${a} data-f="how" rows="2">${esc(e.how||'')}</textarea>`:''}
     <div class="row">${i?`<button class="linkb" data-exup="${did}" data-i="${i}">Move up</button>`:''}<button class="linkb" data-exdel="${did}" data-i="${i}">Remove</button></div></div>`}
 function editorHtml(c){const ids=Object.keys(c.days);
@@ -1166,6 +1175,7 @@ function editField(el){const c=prof.custom;if(!c)return;
   const d=c.days[el.dataset.ed];if(!d)return;const i=+el.dataset.i,e=d.ex[i],f=el.dataset.f;
   if(f==='kind'){const dn=PRE[kOpt(e)]&&PRE[kOpt(e)][2].n;d.ex[i]=newEx(el.value,e.n&&e.n!==dn?e.n:undefined);planChanged(1);return}
   if(f==='n'||f==='how')e[f]=el.value;
+  else if(f==='u'){e.u=el.value.trim()||'times'}
   else if(f==='items')e.items=el.value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const j=x.indexOf(':');return j>0?[x.slice(0,j).trim(),x.slice(j+1).trim()]:[x,'']});
   else if(f==='bw'||f==='cut')e[f]=el.value?1:0;
   else if(f==='cap')e.cap=el.value||undefined;
@@ -1234,10 +1244,10 @@ document.addEventListener('click',e=>{
   const nb=e.target.closest('[data-next]');if(nb){const c=nb.closest('.ex');closeCard(c);rocket(nb.dataset.next);const l=logs[sid()]||{},p=dayOf(type,l),i=p.ex.findIndex(x=>x.id===nb.dataset.next);
     const nx=p.ex.slice(i+1).find(x=>!exDone(x,l))||p.ex.find(x=>!exDone(x,l));if(nx){const nc=document.querySelector(`[data-exc="${CSS.escape(nx.id)}"]`);if(nc){openCard(nc);nc.scrollIntoView({block:'start',behavior:'smooth'})}}else $('fin')&&$('fin').scrollIntoView({block:'center',behavior:'smooth'});return}
   const kp=e.target.closest('[data-keep]');if(kp){keepAns(kp.dataset.keep,kp.dataset.kv==='y');return}
-  if(id==='addx'){const f=$('addxf');if(f.innerHTML){f.innerHTML='';return}f.innerHTML=`<div class="swf"><select id="axk" aria-label="Type">${preOpts('lift')}</select><input id="axn" aria-label="Name" placeholder="Name, e.g. Bicep curl" autocomplete="off" maxlength="40"><button class="btn" id="axgo">Add</button></div>`;$('axn').focus();return}
-  if(id==='axgo'){const k=$('axk').value,n=$('axn').value.trim().slice(0,40)||((PRE[k]||PRE.lift)[2].n==='New exercise'?'':(PRE[k]||PRE.lift)[2].n);if(!n){$('axn').focus();return}const l=cur(),u=keep([sid()]),xid=slug(n);
+  if(id==='addx'){const f=$('addxf');if(f.innerHTML){f.innerHTML='';return}f.innerHTML=`<div class="axf"><label class="f" for="axn">What is it? Type any name</label><input id="axn" placeholder="e.g. Sauna, Dog walk, Bicep curl" autocomplete="off" maxlength="40"><label class="f" for="axk">How do you want to log it?</label><select id="axk">${preOpts('lift')}</select><div id="axuw" hidden><label class="f" for="axu">Unit</label><input id="axu" placeholder="e.g. laps, pages, kcal" autocomplete="off" maxlength="15"></div><p class="note" id="axh">${esc(axHint('lift'))}</p><button class="btn" id="axgo">Add</button></div>`;$('axn').focus();return}
+  if(id==='axgo'){const k=$('axk').value,dn=(PRE[k]||PRE.lift)[2].n,n=$('axn').value.trim().slice(0,40)||(GENERIC.includes(dn)?'':dn);if(!n){$('axn').focus();$('status').textContent='Type a name first';return}const l=cur(),u=keep([sid()]),xid=slug(n);
     if(dayOf(type,l).ex.some(e=>e.id===xid)){$('status').textContent=`${n} is already in this workout`;return}
-    l.extra=l.extra||[];l.extra.push(Object.assign(newEx(k,n),{id:xid,extra:1}));cache();renderLog();
+    l.extra=l.extra||[];const nx=Object.assign(newEx(k,n),{id:xid,extra:1});if(k==='own-num'){const u=$('axu').value.trim().slice(0,15);if(u)nx.u=u}l.extra.push(nx);cache();if(openFor===sid())openEx.add(xid);renderLog();
     const c=document.querySelector(`[data-exc="${CSS.escape(xid)}"]`);c&&c.scrollIntoView({block:'start'});toast(`${n} added, just today`,u);return}
   const rmx=e.target.closest('[data-rmx]');if(rmx){const l=logs[sid()],xid=rmx.dataset.rmx;if(!l||!l.extra)return;const u=keep([sid()]);l.extra=l.extra.filter(a=>a.id!==xid);if(!l.extra.length)delete l.extra;if(l.sets)delete l.sets[xid];cache();renderLog();toast('Exercise removed',u);return}
   const os=e.target.closest('[data-onbsel]');if(os){onbSel=os.dataset.onbsel;renderOnb();return}
@@ -1304,7 +1314,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.rt){const l=cur();l.chk=l.chk||{};const s=new Set(l.chk[i.dataset.rt]||[]),n=+i.dataset.i;i.checked?s.add(n):s.delete(n);l.chk[i.dataset.rt]=[...s].sort((a,b)=>a-b);
     const ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===i.dataset.rt),c=document.querySelector(`[data-rcount="${CSS.escape(i.dataset.rt)}"]`);if(c&&ex)c.textContent=`${l.chk[i.dataset.rt].length}/${ex.items.length}`;cache();return}
   if(i.tagName==='SELECT'&&(i.dataset.ed||i.dataset.cw)){editField(i);return}
-  if(i.id==='axk'){const d=(PRE[i.value]||PRE.lift)[2].n;$('axn').placeholder=d==='New exercise'||d==='New hold'?'Name, e.g. Bicep curl':d;return}
+  if(i.id==='axk'){const d=(PRE[i.value]||PRE.lift)[2].n;$('axn').placeholder=GENERIC.includes(d)?'e.g. Sauna, Dog walk, Bicep curl':d;$('axuw').hidden=i.value!=='own-num';$('axh').textContent=axHint(i.value);return}
   if(i.id==='remD'){remSet({all:i.value==='all'?1:0});remSync();if(remGet().on)$('remM').textContent=`On. Next one ${remNext()}.`;return}
   if(i.dataset.gsys){prof.gs=prof.gs||{};prof.gs[i.dataset.gsys]=i.value;cache();const y=SC.scrollTop;renderLog();SC.scrollTo(0,y);return}
   if(i.dataset.p&&i.tagName==='SELECT'){prof[i.dataset.p]=i.value;cache();renderFood()}
@@ -1321,7 +1331,7 @@ document.addEventListener('input',e=>{
   if(i.id==='date'){if(i.value)go(i.value);return}
   if(i.dataset.cap){const v=parseInt(i.value);if(v>90&&v<220){prof[i.dataset.cap]=v;cache()}return}
   if(i.dataset.c){const ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===i.dataset.c);if(!ex)return;const l=cur(),r=cSet(l,ex),f=i.dataset.r;
-    if(f==='min'){const t=parseT(i.value),k=sid()+'|'+ex.id,e=$('terr-'+ex.id);if(Number.isNaN(t)){badT[k]=i.value;i.setAttribute('aria-invalid','true');if(e)e.textContent=TERR;return}delete badT[k];i.removeAttribute('aria-invalid');if(e)e.textContent='';r.min=t}else{const v=i.value.replace(',','.');r[f]=v===''?undefined:['g','wod'].includes(f)?i.value:+v;if(f==='g')r.gs=gsOf(ex)}
+    if(f==='min'){const t=parseT(i.value),k=sid()+'|'+ex.id,e=$('terr-'+ex.id);if(Number.isNaN(t)){badT[k]=i.value;i.setAttribute('aria-invalid','true');if(e)e.textContent=TERR;return}delete badT[k];i.removeAttribute('aria-invalid');if(e)e.textContent='';r.min=t}else{const v=i.value.replace(',','.');r[f]=v===''?undefined:['g','wod','txt'].includes(f)?i.value:+v;if(f==='g')r.gs=gsOf(ex)}
     const p=document.querySelector(`[data-pace="${CSS.escape(ex.id)}"]`);if(p)p.textContent=paceOf(ex,r);cache();refreshChk(ex.id);return}
   if(!i.dataset.e)return;
   const l=cur(),v=i.value.replace(',','.');l.sets=l.sets||{};
