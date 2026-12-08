@@ -1,0 +1,37 @@
+# Deploys the reminder server in worker/ to the Cloudflare account behind the CLOUDFLARE_API_TOKEN secret.
+# Free plan only: one Worker, one KV namespace, one cron trigger.
+name: Reminder server
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/reminders.yml']
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No CLOUDFLARE_API_TOKEN secret yet, nothing to deploy."; exit 0; fi
+          API=https://api.cloudflare.com/client/v4
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          ACC=$(curl -sS -H "$H" "$API/accounts" | jq -r '.result[0].id // empty')
+          if [ -z "$ACC" ]; then echo "::error::The token can't see a Cloudflare account. Use the 'Edit Cloudflare Workers' template."; exit 1; fi
+          SUB=$(curl -sS -H "$H" "$API/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            SUB="overloadlog$(date +%s | tail -c 6)"
+            curl -sS -X PUT -H "$H" -H 'Content-Type: application/json' "$API/accounts/$ACC/workers/subdomain" -d "{\"subdomain\":\"$SUB\"}" | jq -c '{success, errors}'
+          fi
+          ID=$(curl -sS -H "$H" "$API/accounts/$ACC/storage/kv/namespaces?per_page=100" | jq -r '.result[]? | select(.title=="overload-reminders") | .id' | head -1)
+          if [ -z "$ID" ]; then ID=$(curl -sS -X POST -H "$H" -H 'Content-Type: application/json' "$API/accounts/$ACC/storage/kv/namespaces" -d '{"title":"overload-reminders"}' | jq -r '.result.id // empty'); fi
+          if [ -z "$ID" ]; then echo "::error::Could not create the KV namespace."; exit 1; fi
+          cd worker && sed -i "s/KV_ID/$ID/" wrangler.toml
+          CLOUDFLARE_ACCOUNT_ID=$ACC npx -y wrangler@4 deploy
+          echo "Reminder server: https://overload-reminders.$SUB.workers.dev" | tee -a "$GITHUB_STEP_SUMMARY"
