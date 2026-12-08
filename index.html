@@ -208,7 +208,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
 @keyframes rkfl{from{transform:scaleY(.8)}to{transform:scaleY(1.25)}}@keyframes rktr{0%{height:0;opacity:1}60%{height:220px;opacity:.9}100%{height:320px;opacity:0}}
 @media (prefers-reduced-motion:reduce){.rk{display:none}}
 </style></head><body>
-<div class="onb" id="onb" hidden><div><div class="logo">OVERLOAD <b>LOG</b></div><h1>Pick your plan</h1><p class="sub">You can change it any time. Your log stays.</p><div id="onbl"></div><p class="in">Already have an account? <button class="linkb" id="onbIn">Sign in</button></p></div></div>
+<div class="onb" id="onb" hidden><div><div class="logo">OVERLOAD <b>LOG</b></div><h1>Pick your plan</h1><p class="sub">You don't have to work out every day. These are just ideas that could work for you. Change it any time, your log stays.</p><div id="onbl"></div><p class="in">Already have an account? <button class="linkb" id="onbIn">Sign in</button></p></div></div>
 <div class="sbar" aria-hidden="true"></div><div id="scr"><main>
   <div class="top"><div class="logo">OVERLOAD <b>LOG</b></div><div class="todayl" id="today"></div><div class="status" id="status">Loading…</div><div class="tbtn"><button class="btn" id="bug" aria-label="Report a bug" title="Report a bug">🐞</button><button class="btn" id="acct" aria-expanded="false" aria-controls="acctp">Sign in</button></div></div>
   <div class="acct" id="acctp" hidden>
@@ -284,7 +284,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
 
   <section id="v-plan" hidden>
     <div class="sec" style="border:0;margin-top:6px"><h2>Your schedule</h2><div id="pcur"></div></div>
-    <div class="sec"><h2>Choose a schedule</h2><div id="plist"></div></div>
+    <div class="sec"><h2>Choose a schedule</h2><p class="note">You don't have to work out every day. These are just ideas that could work for you, so build your own if they don't fit.</p><div id="plist"></div></div>
     <div class="sec"><h2>Tabs</h2><p class="note" style="margin-top:4px">Hide what you don't use. Log and Plan always stay.</p><div class="tags" id="tabs"></div></div>
     <div class="sec" id="pedit" hidden></div>
   </section>
@@ -637,7 +637,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v20';
+const VER='v21';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -967,16 +967,16 @@ function exEdit(did,i,e){const k=kOpt(e),a=`data-ed="${did}" data-i="${i}"`;
     <div class="row">${i?`<button class="linkb" data-exup="${did}" data-i="${i}">Move up</button>`:''}<button class="linkb" data-exdel="${did}" data-i="${i}">Remove</button></div></div>`}
 function editorHtml(c){const ids=Object.keys(c.days);
   return`<h2>Edit your schedule</h2><label class="f" for="cName">Name</label><input id="cName" value="${esc(c.n)}">
-  <h3>Your week</h3><div class="eweek">${ORDER.map(d=>`<div><label class="f" for="cw${d}">${DAYS[d]}</label><select id="cw${d}" data-cw="${d}"><option value="rest">Rest</option>${ids.map(id=>`<option value="${esc(id)}"${c.week[d]===id?' selected':''}>${esc(c.days[id].n)}</option>`).join('')}</select></div>`).join('')}</div>
+  <h3>Your week</h3><p class="note">Set a day to Rest to take it off.</p><div class="eweek">${ORDER.map(d=>`<div><label class="f" for="cw${d}">${DAYS[d]}</label><select id="cw${d}" data-cw="${d}"><option value="rest">Rest</option>${ids.map(id=>`<option value="${esc(id)}"${c.week[d]===id?' selected':''}>${esc(c.days[id].n)}</option>`).join('')}</select></div>`).join('')}</div>
   <h3>Your training days</h3>${ids.map(id=>{const dd=c.days[id];return`<div class="eday"><div class="hd"><input data-dn="${esc(id)}" value="${esc(dd.n)}" aria-label="Day name"><button class="linkb" data-ddel="${esc(id)}">Delete day</button></div>${dd.ex.map((e,i)=>exEdit(esc(id),i,e)).join('')}<button class="add" data-exadd="${esc(id)}">+ Add exercise</button></div>`}).join('')}
   <button class="btn" id="cAddDay" style="width:100%;margin-top:12px">+ Add a training day</button>
   <p class="note">Changes save as you type. Pick a day in "Your week" to put it in your schedule, or Rest.</p>`}
 /* first start: pick a plan, then straight to today's workout */
 let onbSel='basic';
-const ONB={basic:['gym + running','Push, pull and legs with weights, an easy run and a long run.'],iron:['swim · bike · run','Toward a full or half Ironman, with two short strength days.'],home:['no gym needed','Bodyweight, handstands, mobility, yoga and two runs.'],own:['your way','Your days, your exercises, your rest days.']};
+const ONB={basic:['gym + running','Push, pull and legs with weights, an easy run and a long run.'],iron:['swim · bike · run','Toward a full or half Ironman, with two short strength days.'],home:['no gym needed','Bodyweight, handstands, mobility, yoga and two runs.'],own:['your way','Your days, your exercises, and as many rest days as you want.']};
 function renderOnb(){const show=!Object.keys(logs).length&&!prof.prog&&!prof.onb;$('onb').hidden=!show;if(!show)return;
   const wk7=k=>`<div class="wk7">${ORDER.map(d=>{const t=PROGS[k].week[d]||'rest',n=t==='rest'?'Rest':(DAY(t).s||DAY(t).n).replace(/ \+ .*/,'').replace(/^Easy run$/,'Run').replace(/^Long run$/,'Long');return`<i>${DAYS[d].slice(0,3)}<b>${esc(n)}</b></i>`}).join('')}</div>`;
-  $('onbl').innerHTML=['basic','iron','home','own'].map(k=>`<button class="oc" data-onbsel="${k}" aria-pressed="${onbSel===k}"><b>${k==='own'?'Make your own':k==='home'?'Home':PNAMES[k]}<small>${ONB[k][0]}</small></b><span>${ONB[k][1]}</span>${onbSel===k&&k!=='own'?wk7(k):''}</button>`).join('')
+  $('onbl').innerHTML=['own','basic','iron','home'].map(k=>`<button class="oc" data-onbsel="${k}" aria-pressed="${onbSel===k}"><b>${k==='own'?'Make your own':k==='home'?'Home':PNAMES[k]}<small>${ONB[k][0]}</small></b><span>${ONB[k][1]}</span>${onbSel===k&&k!=='own'?wk7(k):''}</button>`).join('')
    +`<button class="start" data-onb="${onbSel}">${onbSel==='own'?'Make my own plan →':`Start with ${onbSel==='home'?'Home':PNAMES[onbSel]} →`}</button>`}
 function renderPlan(){
   $('tabs').innerHTML=[['prog','Progress'],['food','Food']].map(([v,n])=>`<button data-tab="${v}" aria-pressed="${!(prof.hide||[]).includes(v)}">${n}</button>`).join('');
@@ -984,10 +984,10 @@ function renderPlan(){
   $('pcur').innerHTML=`<div class="pname">${esc(p.n)}</div><p class="note" style="margin-top:4px">${esc(p.desc||'')}</p>
    ${cu==='iron'?`<div style="margin-top:8px"><label class="f" for="imGoal">Building toward</label><select id="imGoal"><option value="full"${prof.imGoal!=='half'?' selected':''}>Full Ironman (226 km)</option><option value="half"${prof.imGoal==='half'?' selected':''}>Half Ironman 70.3 (113 km)</option></select></div>`:''}
    <div class="pweek">${weekList(p)}</div>`;
-  $('plist').innerHTML=['basic','iron','home'].map(k=>`<div class="pcard${cu===k?' on':''}"><div class="hd"><b>${PNAMES[k]}</b>${cu===k?'<span class="chk u">In use</span>':`<button class="btn" data-use="${k}">Use this</button>`}</div><p class="note">${esc(PROGS[k].desc)}</p></div>`).join('')
-   +`<div class="pcard${cu==='custom'?' on':''}"><div class="hd"><b>Make your own</b>${cu==='custom'?'<span class="chk u">In use</span>':prof.custom?'<button class="btn" data-use="custom">Use this</button>':''}</div>
-     <p class="note">Name your own exercises: weights, bodyweight, holds, runs, rides, swims or a mobility checklist. Add rest days and set your own week.${prof.custom?` Saved: <b>${esc(prof.custom.n)}</b>.`:''}</p>
-     <div class="row">${['empty','basic','iron','home'].map(k=>`<button class="btn" data-new="${k}">${k==='empty'?'Start empty':'Copy '+PNAMES[k]}</button>`).join('')}</div></div>`;
+  $('plist').innerHTML=`<div class="pcard${cu==='custom'?' on':''}"><div class="hd"><b>Make your own</b>${cu==='custom'?'<span class="chk u">In use</span>':prof.custom?'<button class="btn" data-use="custom">Use this</button>':''}</div>
+     <p class="note">Pick your own days and exercises: weights, bodyweight, holds, runs, rides, swims or a mobility checklist. Set any day to Rest, as many as you like.${prof.custom?` Saved: <b>${esc(prof.custom.n)}</b>.`:''}</p>
+     <div class="row">${['empty','basic','iron','home'].map(k=>`<button class="btn" data-new="${k}">${k==='empty'?'Start empty':'Copy '+PNAMES[k]}</button>`).join('')}</div></div>`
+   +['basic','iron','home'].map(k=>`<div class="pcard${cu===k?' on':''}"><div class="hd"><b>${PNAMES[k]}</b>${cu===k?'<span class="chk u">In use</span>':`<button class="btn" data-use="${k}">Use this</button>`}</div><p class="note">${esc(PROGS[k].desc)}</p></div>`).join('');
   $('pedit').innerHTML=cu==='custom'?editorHtml(prof.custom):'';
   $('pedit').hidden=cu!=='custom';
 }
