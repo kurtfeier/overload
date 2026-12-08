@@ -247,10 +247,6 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
 
   <section id="v-prog" hidden>
     <div class="sec" style="border:0;margin-top:6px">
-      <div class="hd"><h2>Week by week</h2><div style="display:flex;gap:6px"><button class="btn" id="wprev" aria-label="Previous week">‹</button><button class="btn" id="wnext" aria-label="Next week">›</button></div></div>
-      <div class="weeks" id="weeks"></div>
-    </div>
-    <div class="sec">
       <div class="hd"><h2>Progress</h2><button class="info" id="infob" aria-expanded="false" aria-label="What do the dots mean?">i</button></div>
       <div class="infobox" id="infot" hidden></div>
       <div class="g2"><select id="exsel" aria-label="Exercise"></select>
@@ -258,6 +254,10 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
       <div class="rng" role="group" aria-label="Time range"><button class="btn" data-rng="28">4 weeks</button><button class="btn" data-rng="84">12 weeks</button><button class="btn on" data-rng="0">All</button></div>
       <div class="real" id="preal"></div><div class="stats" id="pstats"></div>
       <div class="fig"><svg id="pchart" role="img" aria-label="Progress chart. Tap a dot for the details."></svg></div><div class="pdet" id="pdet" hidden></div>
+    </div>
+    <div class="sec">
+      <div class="hd"><h2>Week by week</h2><div style="display:flex;gap:6px"><button class="btn" id="wprev" aria-label="Previous week">‹</button><button class="btn" id="wnext" aria-label="Next week">›</button></div></div>
+      <div class="weeks" id="weeks"></div>
     </div>
   </section>
 
@@ -685,7 +685,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v28';
+const VER='v29';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
