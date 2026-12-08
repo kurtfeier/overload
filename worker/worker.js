@@ -58,7 +58,11 @@ export default {
       try { local(tz, new Date()) } catch (e) { return json(req, { error: 'bad time zone' }, 400) }
       const days = Array.isArray(b.days) ? b.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [0, 1, 2, 3, 4, 5, 6];
       if (Object.keys(all).length >= 500 && !all[id]) return json(req, { error: 'full' }, 503);
-      all[id] = { ep, time: t, tz, days, done: (all[id] || {}).done || '' };
+      // start: 'today' = may ring later today (even on a rest day, even after a finished workout); 'tomorrow' = skip today; none = keep as it was
+      const prev = all[id] || {}, st = b.start, L = local(tz, new Date());
+      all[id] = { ep, time: t, tz, days,
+        done: st === 'today' ? '' : st === 'tomorrow' ? L.date : (prev.done || ''),
+        today: st === 'today' ? L.date : st === 'tomorrow' ? '' : (prev.today || '') };
       await env.REM.put('subs', JSON.stringify(all));
       return json(req, { ok: true });
     }
@@ -66,7 +70,7 @@ export default {
   },
   async scheduled(ev, env, ctx) {
     const all = (await env.REM.get('subs', 'json')) || {}, now = new Date(ev.scheduledTime || Date.now());
-    const due = Object.entries(all).filter(([, s]) => { const l = local(s.tz, now); return l.hm === s.time && s.days.includes(l.wd) && s.done !== l.date });
+    const due = Object.entries(all).filter(([, s]) => { const l = local(s.tz, now); return l.hm === s.time && (s.days.includes(l.wd) || s.today === l.date) && s.done !== l.date });
     if (!due.length) return;
     const v = await vapid(env), tok = {}; let gone = false;
     for (const [id, s] of due) {

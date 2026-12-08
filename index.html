@@ -473,7 +473,7 @@ const hasS=(l,ex)=>{const r=(l.c||{})[ex.id];if(!r)return false;if(kind(ex)==='c
 const sTxt=(ex,r)=>{if(!r)return'';const p=[];if(kind(ex)==='cnt'){if(+r.v)p.push(fmt(+r.v)+' '+ex.u);if(+r.min)p.push(fmtT(+r.min));return p.join(' · ')}
   if(kind(ex)==='climb'){if(r.g)p.push(`hardest ${r.g}${+r.n>1?' × '+r.n:''}`);if(+r.tot)p.push(`${r.tot} climbs`)}
   else{if(r.txt&&r.txt.trim())p.push(r.txt.trim());if(r.wod)p.push(r.wod+(+r.score?' · '+r.score+' rounds':''));else if(+r.score)p.push(r.score+' rounds');if(+r.runs)p.push(r.runs+' runs')}
-  if(+r.min)p.push(fmtT(+r.min));if(+r.rpe)p.push('effort '+r.rpe+'/10');return p.join(' · ')};
+  if(+r.min)p.push(fmtT(+r.min));if(r.temp!=null&&r.temp!=='')p.push(fmt(+r.temp)+' °C');if(+r.rpe)p.push('effort '+r.rpe+'/10');return p.join(' · ')};
 function cmpS(ex,a,b){if(!a||!b)return null;
   if(kind(ex)==='cnt'){if(ex.track)return null;const va=+a.v,vb=+b.v;if(!(va>0&&vb>0))return null;if(va!==vb)return(ex.low?va<vb:va>vb)?1:-1;if(+a.min>0&&+b.min>0&&ex.t)return +a.min<+b.min?1:+a.min>+b.min?-1:0;return 0}
   if(kind(ex)==='climb'){if(a.g&&b.g&&(a.gs||'fr')===(b.gs||'fr')){const L=GR[a.gs||'fr'],ia=L.indexOf(a.g),ib=L.indexOf(b.g);if(ia!==ib)return ia>ib?1:-1;
@@ -495,6 +495,7 @@ function sGoal(ex){const pr=past(l=>hasS(l,ex)&&!off(l),today(),'')[0],r=pr&&cGe
     if(n>=3&&i<L.length-1)return{big:`Try ${L[i+1]}`,why:`You topped ${r.g} ${n} times last time. Time to try the next grade.`,last:r};
     return{big:`${r.g} × ${n+1}`,why:`Top ${r.g} one more time than last time. Once you top a grade 3 times, go one harder.`,last:r}}
   if(ex.ss==='cf')return{big:'Log your WOD',why:'Give it a name like Fran or Murph. Do the same named workout again and the app compares your time, or your rounds for an AMRAP.',last:r};
+  if(ex.ss==='rec')return{big:'Log it',why:'Log how long you stayed in and, if you know it, the temperature.',last:r};
   if(ex.ss==='note')return{big:'Write it down',why:'Write what you did in your own words. Add the time if you like.',last:r};
   if(ex.ss==='ski')return{big:'Enjoy the snow',why:'Log your time on the slopes, how many runs and how hard it felt.',last:r};
   return{big:'Log it',why:'Log how long you played or trained and how hard it felt (1 is easy, 10 is all out).',last:r}}
@@ -679,12 +680,12 @@ function finish(){
   $('gjl').innerHTML=hl.map(([i,t,s])=>`<li><i aria-hidden="true">${i}</i><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</li>`).join('');
   const C=['var(--red)','var(--ink)','var(--up)','#ffb400'];
   $('conf').innerHTML=big?Array.from({length:44},(_,k)=>`<span style="left:${Math.random()*100}%;background:${C[k%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s"></span>`).join(''):'';
-  gjRem();if(l.date===today())remDone(l.date);
+  if(l.date===today())remDone(l.date);gjRem();
   const g=$('gj');g.showModal?g.showModal():g.setAttribute('open','');
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v25';
+const VER='v26';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -734,7 +735,7 @@ function exHtml(ex,l,p){
   const nx=`<button class="nextb" data-next="${id}"${dn?'':' hidden'}>Next exercise ›</button>`;
   if(isS(ex)){
     const s=sGoal(ex),r=cGet(l,ex)||{},pr=off(l)?null:prevS(ex,l),tk=sid()+'|'+id,cl=k==='climb',cn1=k==='cnt';
-    const tm=`<div><label class="f" for="min-${id}">Time</label><input id="min-${id}" data-c="${id}" data-r="min" inputmode="decimal" placeholder="1:00:00" value="${esc(badT[tk]??fmtT(+r.min))}"${badT[tk]!=null?' aria-invalid="true"':''} aria-describedby="terr-${id}"></div>`;
+    const tm=`<div><label class="f" for="min-${id}">Time</label><input id="min-${id}" data-c="${id}" data-r="min" inputmode="decimal" placeholder="${ex.tp||'1:00:00'}" value="${esc(badT[tk]??fmtT(+r.min))}"${badT[tk]!=null?' aria-invalid="true"':''} aria-describedby="terr-${id}"></div>`;
     const nm=(f,lab,v,im='numeric')=>`<div><label class="f" for="${f}-${id}">${lab}</label><input id="${f}-${id}" data-c="${id}" data-r="${f}" inputmode="${im}" value="${esc(v??'')}"></div>`;
     let f='';
     if(cn1){f=ex.sc?`<div><label class="f" for="v-${id}">${esc(ex.ul||'Score')}</label><select id="v-${id}" data-c="${id}" data-r="v"><option value="">–</option>${Array.from({length:ex.sc},(_,i)=>`<option${+r.v===i+1?' selected':''}>${i+1}</option>`).join('')}</select></div>`
@@ -745,8 +746,8 @@ function exHtml(ex,l,p){
        +`<div><label class="f" for="gs-${id}">Grades</label><select id="gs-${id}" data-gsys="${cgrp(ex)}">${(cgrp(ex)==='boulder'?['font','v']:['fr','yds']).map(x=>`<option value="${x}"${x===gs?' selected':''}>${GSN[x]}</option>`).join('')}</select></div>`}
     else{if(ex.ss==='cf')f+=`<div style="grid-column:1/-1"><label class="f" for="wod-${id}">Workout name</label><input id="wod-${id}" data-c="${id}" data-r="wod" maxlength="30" placeholder="e.g. Fran, Murph, or today's WOD" value="${esc(r.wod??'')}"></div>`;
       if(ex.ss==='note')f+=`<div style="grid-column:1/-1"><label class="f" for="txt-${id}">What you did</label><input id="txt-${id}" data-c="${id}" data-r="txt" maxlength="120" placeholder="Write anything" value="${esc(r.txt??'')}"></div>`;
-      f+=tm;if(ex.ss==='ski')f+=nm('runs','Runs',r.runs);if(ex.ss==='cf')f+=nm('score','Rounds (AMRAP)',r.score);
-      if(ex.ss!=='note')f+=`<div><label class="f" for="rpe-${id}">Effort (1–10)</label><select id="rpe-${id}" data-c="${id}" data-r="rpe"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${+r.rpe===n?' selected':''}>${n}</option>`).join('')}</select></div>`}
+      f+=tm;if(ex.ss==='rec')f+=nm('temp',esc(ex.tl||'Temperature (°C)'),r.temp,'decimal');if(ex.ss==='ski')f+=nm('runs','Runs',r.runs);if(ex.ss==='cf')f+=nm('score','Rounds (AMRAP)',r.score);
+      if(ex.ss!=='note'&&ex.ss!=='rec')f+=`<div><label class="f" for="rpe-${id}">Effort (1–10)</label><select id="rpe-${id}" data-c="${id}" data-r="rpe"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option${+r.rpe===n?' selected':''}>${n}</option>`).join('')}</select></div>`}
     return wrap(`<div class="gl"><b>${esc(s.big)}</b><span data-cchk="${id}">${pr?chk(cmpS(ex,r,cGet(pr,ex))):''}</span></div>
     <div class="lt">${s.last?'Last time '+esc(sTxt(ex,s.last)):'First time'}</div>
     <details class="whyd"><summary>${cl||ex.ss==='cf'||(cn1&&!ex.track)?'Why this goal?':'How it works'}</summary><p>${esc(s.why)}</p>${ex.how?`<p>${esc(ex.how)}</p>`:''}</details>
@@ -1071,6 +1072,8 @@ const PRE={
   race5:['Race: 5 km','Races',{n:'5 km race',sp:'run',start:5,step:0,max:5,first:'Run 5 km as fast as you can hold for the whole distance.'}],
   race10:['Race: 10 km','Races',{n:'10 km race',sp:'run',start:10,step:0,max:10,first:'Run 10 km as fast as you can hold for the whole distance.'}],
   racehm:['Race: half marathon','Races',{n:'Half marathon',sp:'run',start:21.1,step:0,max:21.1,first:'21.1 km at a pace you can hold. Start a little slower than you think.'}],
+  icebath:['Ice bath','Recovery',{n:'Ice bath',k:'sess',ss:'rec',tp:'3:00',tl:'Water (°C), if you know it',how:'Start with 1 to 3 minutes. Breathe slowly through your nose and get out if you start to shiver hard.'}],
+  sauna:['Sauna','Recovery',{n:'Sauna',k:'sess',ss:'rec',tp:'15:00',tl:'Temperature (°C), if you know it',how:'Drink water before and after.'}],
   rhr:['Resting heart rate','Body and health',{n:'Resting heart rate',k:'cnt',u:'bpm',low:1,track:1,how:'Measure it in the morning before you get up.'}],
   sleep:['Sleep','Body and health',{n:'Sleep',k:'cnt',u:'hours',track:1}],
   waist:['Waist','Body and health',{n:'Waist',k:'cnt',u:'cm',low:1,track:1,how:'At the belly button, relaxed, in the morning.'}],
@@ -1088,7 +1091,7 @@ const kOpt=e=>e.pre&&PRE[e.pre]?e.pre:kind(e)==='cardio'?(PRE[e.sp]?e.sp:'run'):
 const preOpts=sel=>{const g={};Object.entries(PRE).forEach(([k,[l,gr]])=>(g[gr]=g[gr]||[]).push(`<option value="${k}"${k===sel?' selected':''}>${esc(l)}</option>`));return Object.entries(g).map(([gr,o])=>`<optgroup label="${esc(gr)}">${o.join('')}</optgroup>`).join('')};
 const rid=p=>p+Math.random().toString(36).slice(2,8);
 const GENERIC=['New exercise','New hold','New activity'];
-function axHint(k){const e=newEx(k),kd=kind(e);return kd==='lift'?'You log kg and reps for each set.':kd==='reps'?'You log reps for each set.':kd==='hold'?'You log seconds for each set.':kd==='cardio'?'You log distance, time and heart rate.':kd==='routine'?'You tick off a checklist.':kd==='climb'?'You log your hardest grade and climbs.':kd==='cnt'?(k==='own-num'?'You log one number with your own unit.':`You log ${e.u}${e.t?' and time':''}.`):e.ss==='note'?'You write what you did in your own words, plus time if you like.':'You log time and effort'+(e.ss==='ski'?', plus runs.':e.ss==='cf'?', plus the workout name and rounds.':'.')}
+function axHint(k){const e=newEx(k),kd=kind(e);return kd==='lift'?'You log kg and reps for each set.':kd==='reps'?'You log reps for each set.':kd==='hold'?'You log seconds for each set.':kd==='cardio'?'You log distance, time and heart rate.':kd==='routine'?'You tick off a checklist.':kd==='climb'?'You log your hardest grade and climbs.':kd==='cnt'?(k==='own-num'?'You log one number with your own unit.':`You log ${e.u}${e.t?' and time':''}.`):e.ss==='note'?'You write what you did in your own words, plus time if you like.':e.ss==='rec'?'You log time, and the temperature if you like.':'You log time and effort'+(e.ss==='ski'?', plus runs.':e.ss==='cf'?', plus the workout name and rounds.':'.')}
 function newEx(k,n){const p=PRE[k]||PRE.lift,o=JSON.parse(JSON.stringify(p[2]));if(o.sp)o.k='cardio';o.id=rid('x');o.pre=k;if(n)o.n=n;return o}
 function copyProg(key){const p=PROGS[key],days={},map={};
   Object.entries(p.days).forEach(([id,d])=>{const nid='c-'+id;map[id]=nid;days[nid]={n:d.n,ex:JSON.parse(JSON.stringify(d.ex)).map(e=>{if(typeof e.max==='object')e.max=maxOf(e);return e})}});
@@ -1139,19 +1142,22 @@ const remPost=(path,body)=>fetch(REM_URL+path,{method:'POST',headers:{'Content-T
 async function remSub(ask){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(sub||!ask)return sub;
   const pm=await Notification.requestPermission();if(pm!=='granted')throw new Error('perm');
   const {key}=await(await fetch(REM_URL+'/key')).json();return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)})}
-async function remOn(time){const sub=await remSub(true);const r=await remPost('/on',{sub,time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()});if(!r.ok)throw new Error('server');remSet({on:1,time})}
+const realDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function remOn(time,start){const sub=await remSub(true);const r=await remPost('/on',{sub,time,start,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()});if(!r.ok)throw new Error('server');const d=realDay();remSet(start==='today'?{on:1,time,today:d,skip:''}:start==='tomorrow'?{on:1,time,today:'',skip:d}:{on:1,time})}
 async function remOff(){try{const sub=await remSub(false);if(sub)await remPost('/off',{sub})}catch(e){}remSet({on:0})}
 function remSync(){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSub(false).then(sub=>sub&&remPost('/on',{sub,time:r.time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()})).catch(()=>{})}
-function remDone(d){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSub(false).then(sub=>sub&&remPost('/done',{sub,date:d})).catch(()=>{})}
+function remDone(d){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSet({skip:d});remSub(false).then(sub=>sub&&remPost('/done',{sub,date:d})).catch(()=>{})}
 const remErr=e=>e&&e.message==='perm'?'Notifications are blocked. Allow them for this app in your phone settings, then try again.':'Could not reach the reminder service. Check your internet and try again.';
-function remNext(){const r=remGet(),days=remDays();if(!days.length)return'';for(let i=1;i<=7;i++){const d=addDays(today(),i),w=pd(d).getDay();if(days.includes(w))return(i===1?'tomorrow':DAYS[w])+' at '+r.time}return''}
+function remNext(){const r=remGet(),days=remDays(),t0=realDay(),n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  if(r.time>hm&&r.skip!==t0&&(days.includes(n.getDay())||r.today===t0))return'today at '+r.time;
+  if(!days.length)return'';for(let i=1;i<=7;i++){const d=addDays(t0,i),w=pd(d).getDay();if(days.includes(w))return(i===1?'tomorrow':DAYS[w])+' at '+r.time}return''}
 function renderRem(){const el=$('remsec');if(!el)return;el.hidden=!REM_URL;if(!REM_URL)return;const r=remGet();
   if(!pushOK()||iosNoHome()){el.innerHTML=`<h2>Reminder</h2><p class="note">${iosNoHome()?'On iPhone, reminders only work when the app is on your Home Screen: tap Share, then Add to Home Screen, and open it from there.':'This browser can’t show reminders. Try Chrome or Safari.'}</p>`;return}
-  el.innerHTML=`<h2>Reminder</h2><p class="note">A notification on this phone at your training time.</p><div class="remf"><div class="row"><input type="time" id="remT" value="${esc(r.time||'18:00')}" aria-label="Reminder time"><select id="remD" aria-label="Which days" style="width:auto"><option value="">Training days</option><option value="all"${r.all?' selected':''}>Every day</option></select></div>
+  el.innerHTML=`<h2>Reminder</h2><p class="note">A notification on this phone at your training time.</p><div class="remf"><div class="row"><input type="time" id="remT" value="${esc(r.time||'18:00')}" aria-label="Reminder time"><select id="remD" aria-label="Which days" style="width:auto"><option value="">Training days</option><option value="all"${r.all?' selected':''}>Every day</option></select><select id="remS" aria-label="Starting when" style="width:auto"><option value="today"${r.skip!==realDay()?' selected':''}>Starting today</option><option value="tomorrow"${r.skip===realDay()?' selected':''}>Starting tomorrow</option></select></div>
    <div class="row"><button class="btn" id="remGo">${r.on?'Save':'Turn on'}</button>${r.on?'<button class="linkb" id="remTest">Send a test</button><button class="linkb" id="remOff">Turn off</button>':''}</div><div class="amsg" id="remM" role="status">${r.on?`On. Next one ${esc(remNext())}.`:''}</div></div>`}
 function gjRem(){const el=$('gjr');if(!el)return;el.innerHTML='';if(!REM_URL||!pushOK()||iosNoHome())return;const r=remGet();
   el.innerHTML=r.on?`<div id="gjrq">Same time next workout? <b>${esc(remNext())}</b><div class="row"><button class="btn" id="gjrY">Yes</button><button class="btn" id="gjrC">Change training time</button></div></div>`
-    :`<div id="gjrq">Want a reminder to train?<div class="row"><input type="time" id="gjrT" value="${esc(r.time||String(new Date().getHours()).padStart(2,'0')+':00')}" aria-label="Reminder time"><button class="btn" id="gjrOn">Remind me</button></div></div>`}
+    :`<div id="gjrq">Want a reminder to train?<div class="row"><input type="time" id="gjrT" value="${esc(r.time||String(new Date().getHours()).padStart(2,'0')+':00')}" aria-label="Reminder time"><select id="gjrS" aria-label="Starting when" style="width:auto"><option value="today"${'tomorrow'==='today'?' selected':''}>Starting today</option><option value="tomorrow"${'tomorrow'==='tomorrow'?' selected':''}>Starting tomorrow</option></select><button class="btn" id="gjrOn">Remind me</button></div></div>`}
 function renderPlan(){
   renderRem();
   $('tabs').innerHTML=[['prog','Progress'],['food','Food']].map(([v,n])=>`<button data-tab="${v}" aria-pressed="${!(prof.hide||[]).includes(v)}">${n}</button>`).join('');
@@ -1277,12 +1283,12 @@ document.addEventListener('click',e=>{
   if(id==='mvGo'){const nd=$('mvDate').value,ok=sid(),nk=nd+'_'+type;if(!nd||nd===date||logs[nk]&&has(logs[nk]))return;const u=keep([ok,nk]),l=logs[ok],from=date;
     l.date=nd;logs[nk]=l;delete logs[ok];prof.ov=prof.ov||{};if(wk(pd(nd).getDay())!==type)prof.ov[nd]=type;else delete prof.ov[nd];
     if(prof.ov[from]===type)delete prof.ov[from];cache();go(nd);SC.scrollTo(0,0);toast(`${DAY(type).n} moved to ${DAYS[pd(nd).getDay()]} ${nice(nd)}`,u);return}
-  if(id==='remGo'||id==='gjrOn'||id==='gjrSave'){const t=$(id==='remGo'?'remT':id==='gjrOn'?'gjrT':'gjrT2').value,m=$(id==='remGo'?'remM':'gjrq');if(!/^\d\d:\d\d$/.test(t))return;const b=$(id);b.disabled=true;
-    remOn(t).then(()=>{if(id==='remGo')renderRem();else m.innerHTML=`✓ Reminder set for ${esc(remNext())}.`}).catch(e=>{b.disabled=false;if(id==='remGo')m.textContent=remErr(e);else m.insertAdjacentHTML('beforeend',`<div class="amsg err">${esc(remErr(e))}</div>`)});return}
+  if(id==='remGo'||id==='gjrOn'||id==='gjrSave'){const t=$(id==='remGo'?'remT':id==='gjrOn'?'gjrT':'gjrT2').value,m=$(id==='remGo'?'remM':'gjrq');if(!/^\d\d:\d\d$/.test(t))return;const b=$(id),st=$(id==='remGo'?'remS':id==='gjrOn'?'gjrS':'gjrS2').value;b.disabled=true;
+    remOn(t,st).then(()=>{if(id==='remGo')renderRem();else m.innerHTML=`✓ Reminder set for ${esc(remNext())}.`}).catch(e=>{b.disabled=false;if(id==='remGo')m.textContent=remErr(e);else m.insertAdjacentHTML('beforeend',`<div class="amsg err">${esc(remErr(e))}</div>`)});return}
   if(id==='remOff'){remOff().then(renderRem);return}
   if(id==='remTest'){$('remM').textContent='Sending…';remSub(false).then(sub=>sub?remPost('/test',{sub}).then(r=>r.json()):{ok:false}).then(x=>{$('remM').textContent=x.ok?'Sent. It should pop up in a few seconds (lock your phone to see it).':'That didn’t work. Turn the reminder off and on again.'}).catch(e=>{$('remM').textContent=remErr(e)});return}
   if(id==='gjrY'){$('gjrq').textContent=`✓ Same time: ${remNext()}.`;return}
-  if(id==='gjrC'){$('gjrq').innerHTML=`New training time<div class="row"><input type="time" id="gjrT2" value="${esc(remGet().time||'18:00')}" aria-label="New reminder time"><button class="btn" id="gjrSave">Save</button></div>`;$('gjrT2').focus();return}
+  if(id==='gjrC'){$('gjrq').innerHTML=`New training time<div class="row"><input type="time" id="gjrT2" value="${esc(remGet().time||'18:00')}" aria-label="New reminder time"><select id="gjrS2" aria-label="Starting when" style="width:auto"><option value="today"${'tomorrow'==='today'?' selected':''}>Starting today</option><option value="tomorrow"${'tomorrow'==='tomorrow'?' selected':''}>Starting tomorrow</option></select><button class="btn" id="gjrSave">Save</button></div>`;$('gjrT2').focus();return}
   if(id==='gjx'){$('gj').close?$('gj').close():$('gj').removeAttribute('open');return}
   if(id==='mShift'||id==='mOk'||id==='mReset'||id==='mLog'){const y=addDays(today(),-1);
     if(id==='mLog'){go(y);SC.scrollTo(0,0);return}
