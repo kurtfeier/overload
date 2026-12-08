@@ -116,6 +116,7 @@ tr.now td{font-weight:800}
 .onb h1{font:800 clamp(34px,10vw,48px)/1 Sora;font-stretch:118%}.onb .sub{font-size:17px;margin:10px 0 18px}
 .onb button.oc{display:block;width:100%;text-align:left;background:none;border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;cursor:pointer;color:var(--ink);font:inherit}.onb button.oc:hover,.onb button.oc:focus-visible{border-color:var(--ink)}
 .onb .oc b{display:block;font:800 22px/1.1 Sora}.onb .oc span{display:block;font-size:15px;margin-top:6px}.onb .oc small{display:block;color:var(--grey);font-size:13px;margin-top:8px}
+.gjr{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:15px}.gjr:empty{display:none}.gjr .row,.remf .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}.gjr .btn{min-height:40px}.gjr input[type=time],.remf input[type=time]{width:auto;min-width:120px}.remf .amsg{margin-top:8px}
 .gjq{list-style:none;padding:0;margin:14px 0 0}.gjq li{border-top:1px solid var(--line);padding:10px 0;font-size:15px}.gjq .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.gjq .btn{min-height:40px}
 .addx{border-top:3px solid var(--ink);margin-top:14px;padding-top:6px}
 .miss{margin:12px 0 0}.miss .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.miss .meta{margin-top:4px}.shiftl{margin-top:10px}
@@ -285,6 +286,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
   <section id="v-plan" hidden>
     <div class="sec" style="border:0;margin-top:6px"><h2>Your schedule</h2><div id="pcur"></div></div>
     <div class="sec"><h2>Choose a schedule</h2><p class="note">You don't have to work out every day. These are just ideas that could work for you, so build your own if they don't fit.</p><div id="plist"></div></div>
+    <div class="sec" id="remsec" hidden></div>
     <div class="sec"><h2>Tabs</h2><p class="note" style="margin-top:4px">Hide what you don't use. Log and Plan always stay.</p><div class="tags" id="tabs"></div></div>
     <div class="sec" id="pedit" hidden></div>
   </section>
@@ -293,7 +295,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#scr{position:fix
 <label class="f" for="bugt">What happened?</label><textarea id="bugt" maxlength="2000" placeholder="I tapped … and then …"></textarea>
 <p class="note" id="bugi"></p><div class="amsg" id="bugm" role="status"></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="bugx" style="flex:1">Cancel</button><button class="btn fin" id="bugs" style="flex:1;margin:0;min-height:44px;font-size:15px">Send</button></div></dialog>
-<dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><ul class="gjq" id="gjq"></ul><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
+<dialog id="gj" aria-labelledby="gjh"><div class="conf" id="conf" aria-hidden="true"></div><div class="gjin"><div class="gjbig" id="gjh">Great job!</div><div class="gjsub" id="gjsub"></div><ul class="gjl" id="gjl"></ul><ul class="gjq" id="gjq"></ul><div class="gjr" id="gjr"></div><button class="btn" id="gjx" style="width:100%;margin-top:16px">Close</button></div></dialog>
 <div class="restb" id="restb" role="timer" aria-live="off" hidden><b id="restt">0:00</b><span id="restn">Rest</span><button class="linkb" id="restx">Skip</button></div>
 <div class="rk" id="rk" aria-hidden="true"></div><div class="toast" id="toast" role="status" hidden><span></span><button class="linkb" id="undo">Undo</button></div>
 <nav><button data-v="log" aria-pressed="true"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></i>Today</button><button data-v="prog" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8c3 2.4 4.4 5.9 4.2 10.2L14.6 16H9.4l-1.6-3C7.6 8.7 9 5.2 12 2.8z"/><circle cx="12" cy="9.6" r="1.6"/><path d="M7.9 12.3 5.5 15l.4 2.6 3.4-1.6M16.1 12.3l2.4 2.7-.4 2.6-3.4-1.6M10.6 18.6 12 21.4l1.4-2.8"/></svg></i>Progress</button><button data-v="food" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.6c-1.6-1.1-3.7-1.2-5.2.1-2 1.7-2 5.1-.7 7.8 1.2 2.6 2.8 5 4.4 5 .7 0 .9-.4 1.5-.4s.8.4 1.5.4c1.6 0 3.2-2.4 4.4-5 1.3-2.7 1.3-6.1-.7-7.8-1.5-1.3-3.6-1.2-5.2-.1z"/><path d="M12 7.6c0-1.9.6-3.4 2-4.4"/><path d="M12.6 5.6c1.7.3 3.1-.4 3.7-1.9-1.7-.3-3.1.4-3.7 1.9z"/></svg></i>Food</button><button data-v="plan" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></i>Plan</button></nav>
@@ -672,11 +674,12 @@ function finish(){
   $('gjl').innerHTML=hl.map(([i,t,s])=>`<li><i aria-hidden="true">${i}</i><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</li>`).join('');
   const C=['var(--red)','var(--ink)','var(--up)','#ffb400'];
   $('conf').innerHTML=big?Array.from({length:44},(_,k)=>`<span style="left:${Math.random()*100}%;background:${C[k%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s"></span>`).join(''):'';
+  gjRem();if(l.date===today())remDone(l.date);
   const g=$('gj');g.showModal?g.showModal():g.setAttribute('open','');
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v22';
+const VER='v23';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -1060,7 +1063,36 @@ function renderOnb(){const show=!Object.keys(logs).length&&!prof.prog&&!prof.onb
   const wk7=k=>`<div class="wk7">${ORDER.map(d=>{const t=PROGS[k].week[d]||'rest',n=t==='rest'?'Rest':(DAY(t).s||DAY(t).n).replace(/ \+ .*/,'').replace(/^Easy run$/,'Run').replace(/^Long run$/,'Long');return`<i>${DAYS[d].slice(0,3)}<b>${esc(n)}</b></i>`}).join('')}</div>`;
   $('onbl').innerHTML=['own','basic','iron','home'].map(k=>`<button class="oc" data-onbsel="${k}" aria-pressed="${onbSel===k}"><b>${k==='own'?'Make your own':k==='home'?'Home':PNAMES[k]}<small>${ONB[k][0]}</small></b><span>${ONB[k][1]}</span>${onbSel===k&&k!=='own'?wk7(k):''}</button>`).join('')
    +`<button class="start" data-onb="${onbSel}">${onbSel==='own'?'Make my own plan →':`Start with ${onbSel==='home'?'Home':PNAMES[onbSel]} →`}</button>`}
+
+/* ---------- REMINDERS: a daily push at your training time, sent by a free Cloudflare Worker (see /workout/reminders/worker.js) ----------
+   Reminders are per phone, so the state lives in its own localStorage key, not in the synced profile. */
+const REM_URL='https://overload-reminders.overloadlog25703.workers.dev';
+const REMK='overload-rem';
+const remGet=()=>{try{return JSON.parse(localStorage.getItem(REMK))||{}}catch(e){return{}}};
+const remSet=o=>{localStorage.setItem(REMK,JSON.stringify(Object.assign(remGet(),o)))};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const iosNoHome=()=>/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+const u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const remDays=()=>remGet().all?[0,1,2,3,4,5,6]:[0,1,2,3,4,5,6].filter(d=>!DAY(wk(d)).rest);
+const remPost=(path,body)=>fetch(REM_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function remSub(ask){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(sub||!ask)return sub;
+  const pm=await Notification.requestPermission();if(pm!=='granted')throw new Error('perm');
+  const {key}=await(await fetch(REM_URL+'/key')).json();return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)})}
+async function remOn(time){const sub=await remSub(true);const r=await remPost('/on',{sub,time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()});if(!r.ok)throw new Error('server');remSet({on:1,time})}
+async function remOff(){try{const sub=await remSub(false);if(sub)await remPost('/off',{sub})}catch(e){}remSet({on:0})}
+function remSync(){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSub(false).then(sub=>sub&&remPost('/on',{sub,time:r.time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:remDays()})).catch(()=>{})}
+function remDone(d){const r=remGet();if(!REM_URL||!r.on||!pushOK())return;remSub(false).then(sub=>sub&&remPost('/done',{sub,date:d})).catch(()=>{})}
+const remErr=e=>e&&e.message==='perm'?'Notifications are blocked. Allow them for this app in your phone settings, then try again.':'Could not reach the reminder service. Check your internet and try again.';
+function remNext(){const r=remGet(),days=remDays();if(!days.length)return'';for(let i=1;i<=7;i++){const d=addDays(today(),i),w=pd(d).getDay();if(days.includes(w))return(i===1?'tomorrow':DAYS[w])+' at '+r.time}return''}
+function renderRem(){const el=$('remsec');if(!el)return;el.hidden=!REM_URL;if(!REM_URL)return;const r=remGet();
+  if(!pushOK()||iosNoHome()){el.innerHTML=`<h2>Reminder</h2><p class="note">${iosNoHome()?'On iPhone, reminders only work when the app is on your Home Screen: tap Share, then Add to Home Screen, and open it from there.':'This browser can’t show reminders. Try Chrome or Safari.'}</p>`;return}
+  el.innerHTML=`<h2>Reminder</h2><p class="note">A notification on this phone at your training time.</p><div class="remf"><div class="row"><input type="time" id="remT" value="${esc(r.time||'18:00')}" aria-label="Reminder time"><select id="remD" aria-label="Which days" style="width:auto"><option value="">Training days</option><option value="all"${r.all?' selected':''}>Every day</option></select></div>
+   <div class="row"><button class="btn" id="remGo">${r.on?'Save':'Turn on'}</button>${r.on?'<button class="linkb" id="remTest">Send a test</button><button class="linkb" id="remOff">Turn off</button>':''}</div><div class="amsg" id="remM" role="status">${r.on?`On. Next one ${esc(remNext())}.`:''}</div></div>`}
+function gjRem(){const el=$('gjr');if(!el)return;el.innerHTML='';if(!REM_URL||!pushOK()||iosNoHome())return;const r=remGet();
+  el.innerHTML=r.on?`<div id="gjrq">Same time next workout? <b>${esc(remNext())}</b><div class="row"><button class="btn" id="gjrY">Yes</button><button class="btn" id="gjrC">Change training time</button></div></div>`
+    :`<div id="gjrq">Want a reminder to train?<div class="row"><input type="time" id="gjrT" value="${esc(r.time||String(new Date().getHours()).padStart(2,'0')+':00')}" aria-label="Reminder time"><button class="btn" id="gjrOn">Remind me</button></div></div>`}
 function renderPlan(){
+  renderRem();
   $('tabs').innerHTML=[['prog','Progress'],['food','Food']].map(([v,n])=>`<button data-tab="${v}" aria-pressed="${!(prof.hide||[]).includes(v)}">${n}</button>`).join('');
   const cu=prof.custom&&prof.prog==='custom'?'custom':(prof.prog in PROGS?prof.prog:'basic'),p=prog();
   $('pcur').innerHTML=`<div class="pname">${esc(p.n)}</div><p class="note" style="margin-top:4px">${esc(p.desc||'')}</p>
@@ -1073,7 +1105,7 @@ function renderPlan(){
   $('pedit').innerHTML=cu==='custom'?editorHtml(prof.custom):'';
   $('pedit').hidden=cu!=='custom';
 }
-function planChanged(full){buildPlan();type=typeFor(date);cache();hdr();if(full)renderPlan();else{$('pcur').querySelector('.pweek').innerHTML=weekList(prog())}}
+function planChanged(full){buildPlan();setTimeout(remSync,0);type=typeFor(date);cache();hdr();if(full)renderPlan();else{$('pcur').querySelector('.pweek').innerHTML=weekList(prog())}}
 function parseNum(v){const n=+String(v).replace(',','.');return v===''||isNaN(n)?undefined:n}
 function editField(el){const c=prof.custom;if(!c)return;
   if(el.id==='cName'){c.n=el.value;planChanged();return}
@@ -1183,6 +1215,12 @@ document.addEventListener('click',e=>{
   if(id==='mvGo'){const nd=$('mvDate').value,ok=sid(),nk=nd+'_'+type;if(!nd||nd===date||logs[nk]&&has(logs[nk]))return;const u=keep([ok,nk]),l=logs[ok],from=date;
     l.date=nd;logs[nk]=l;delete logs[ok];prof.ov=prof.ov||{};if(wk(pd(nd).getDay())!==type)prof.ov[nd]=type;else delete prof.ov[nd];
     if(prof.ov[from]===type)delete prof.ov[from];cache();go(nd);SC.scrollTo(0,0);toast(`${DAY(type).n} moved to ${DAYS[pd(nd).getDay()]} ${nice(nd)}`,u);return}
+  if(id==='remGo'||id==='gjrOn'||id==='gjrSave'){const t=$(id==='remGo'?'remT':id==='gjrOn'?'gjrT':'gjrT2').value,m=$(id==='remGo'?'remM':'gjrq');if(!/^\d\d:\d\d$/.test(t))return;const b=$(id);b.disabled=true;
+    remOn(t).then(()=>{if(id==='remGo')renderRem();else m.innerHTML=`✓ Reminder set for ${esc(remNext())}.`}).catch(e=>{b.disabled=false;if(id==='remGo')m.textContent=remErr(e);else m.insertAdjacentHTML('beforeend',`<div class="amsg err">${esc(remErr(e))}</div>`)});return}
+  if(id==='remOff'){remOff().then(renderRem);return}
+  if(id==='remTest'){$('remM').textContent='Sending…';remSub(false).then(sub=>sub?remPost('/test',{sub}).then(r=>r.json()):{ok:false}).then(x=>{$('remM').textContent=x.ok?'Sent. It should pop up in a few seconds (lock your phone to see it).':'That didn’t work. Turn the reminder off and on again.'}).catch(e=>{$('remM').textContent=remErr(e)});return}
+  if(id==='gjrY'){$('gjrq').textContent=`✓ Same time: ${remNext()}.`;return}
+  if(id==='gjrC'){$('gjrq').innerHTML=`New training time<div class="row"><input type="time" id="gjrT2" value="${esc(remGet().time||'18:00')}" aria-label="New reminder time"><button class="btn" id="gjrSave">Save</button></div>`;$('gjrT2').focus();return}
   if(id==='gjx'){$('gj').close?$('gj').close():$('gj').removeAttribute('open');return}
   if(id==='mShift'||id==='mOk'||id==='mReset'||id==='mLog'){const y=addDays(today(),-1);
     if(id==='mLog'){go(y);SC.scrollTo(0,0);return}
@@ -1215,6 +1253,7 @@ document.addEventListener('change',e=>{const i=e.target;
     const ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===i.dataset.rt),c=document.querySelector(`[data-rcount="${CSS.escape(i.dataset.rt)}"]`);if(c&&ex)c.textContent=`${l.chk[i.dataset.rt].length}/${ex.items.length}`;cache();return}
   if(i.tagName==='SELECT'&&(i.dataset.ed||i.dataset.cw)){editField(i);return}
   if(i.id==='axk'){const d=(PRE[i.value]||PRE.lift)[2].n;$('axn').placeholder=d==='New exercise'||d==='New hold'?'Name, e.g. Bicep curl':d;return}
+  if(i.id==='remD'){remSet({all:i.value==='all'?1:0});remSync();if(remGet().on)$('remM').textContent=`On. Next one ${remNext()}.`;return}
   if(i.dataset.gsys){prof.gs=prof.gs||{};prof.gs[i.dataset.gsys]=i.value;cache();const y=SC.scrollTop;renderLog();SC.scrollTo(0,y);return}
   if(i.dataset.p&&i.tagName==='SELECT'){prof[i.dataset.p]=i.value;cache();renderFood()}
 });

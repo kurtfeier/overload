@@ -45,6 +45,13 @@ export default {
     const id = await idOf(ep), all = (await env.REM.get('subs', 'json')) || {};
     if (u.pathname === '/off') { delete all[id]; await env.REM.put('subs', JSON.stringify(all)); return json(req, { ok: true }) }
     if (u.pathname === '/done') { if (all[id]) { all[id].done = String(b.date || '').slice(0, 10); await env.REM.put('subs', JSON.stringify(all)) } return json(req, { ok: true }) }
+    if (u.pathname === '/test') {
+      const v = await vapid(env), aud = new URL(ep).origin;
+      try {
+        const r = await fetch(ep, { method: 'POST', headers: { TTL: '600', Urgency: 'high', Authorization: `vapid t=${await jwt(v, aud)}, k=${v.pub}`, 'Content-Length': '0' } });
+        return json(req, { ok: r.ok, status: r.status });
+      } catch (e) { return json(req, { ok: false }) }
+    }
     if (u.pathname === '/on') {
       const t = String(b.time || ''), tz = String(b.tz || 'UTC');
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return json(req, { error: 'bad time' }, 400);
@@ -65,8 +72,10 @@ export default {
     for (const [id, s] of due) {
       const aud = new URL(s.ep).origin;
       tok[aud] = tok[aud] || await jwt(v, aud);
-      const r = await fetch(s.ep, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', Authorization: `vapid t=${tok[aud]}, k=${v.pub}`, 'Content-Length': '0' } });
-      if (r.status === 404 || r.status === 410) { delete all[id]; gone = true }
+      try {
+        const r = await fetch(s.ep, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', Authorization: `vapid t=${tok[aud]}, k=${v.pub}`, 'Content-Length': '0' } });
+        if (r.status === 404 || r.status === 410) { delete all[id]; gone = true }
+      } catch (e) { /* one bad endpoint must not stop the others */ }
     }
     if (gone) await env.REM.put('subs', JSON.stringify(all));
   }
