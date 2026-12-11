@@ -429,7 +429,7 @@ const isS=ex=>{const k=kind(ex);return k==='sess'||k==='climb'||k==='cnt'};
 const maxOf=ex=>typeof ex.max==='object'?ex.max[prof.imGoal==='half'?'half':'full']:ex.max;
 /* swap an exercise for one day only: l.swap[planId] = {id, n}; its sets live under the swap id, so histories never mix */
 const swapOf=(e,l)=>{const w=l&&l.swap&&l.swap[e.id];return w?Object.assign({},e,{id:w.id,n:w.n,orig:e.id,orign:e.n,bw:0,warm:0,tag:'',how:'',next:''}):e};
-const dayOf=(t,l)=>{const d=DAY(t),x=((l&&l.extra)||[]).filter(a=>!d.ex.some(e=>e.id===a.id));return Object.assign({},d,{ex:d.ex.map(e=>swapOf(e,l)).concat(x)})};
+const dayOf=(t,l)=>{const d=DAY(t),x=((l&&l.extra)||[]).filter(a=>!d.ex.some(e=>e.id===a.id));return Object.assign({},d,{ex:d.ex.map(e=>{const w=swapOf(e,l),n=l&&l.ns&&l.ns[w.id];return n?Object.assign({},w,{s:n}):w}).concat(x)})};
 const slug=n=>'sw-'+(n.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||Math.random().toString(36).slice(2,8));
 const allEx=()=>{const out=[],seen=new Set(),add=e=>{if(!e.warm&&kind(e)!=='routine'&&(!isS(e)||kind(e)==='cnt')&&!seen.has(e.id)){seen.add(e.id);out.push(e)}};prog().week.forEach(t=>DAY(t).ex.forEach(add));
   Object.values(logs).forEach(l=>{if(l.swap)DAY(l.type).ex.forEach(e=>{if(l.swap[e.id]&&hasEx(l,l.swap[e.id].id))add(swapOf(e,l))});(l.extra||[]).forEach(x=>{if(has1(l,x))add(x)})});return out};
@@ -660,7 +660,7 @@ const rkDone=new Set();let rkT;
 function rocket(id){const l=logs[sid()],ex=dayOf(type,l).ex.find(x=>x.id===id),k=sid()+'|'+id;if(!ex||rkDone.has(k)||!exBetter(ex,l))return;rkDone.add(k);
   const r=$('rk');r.innerHTML='';void r.offsetWidth;r.innerHTML=ROCKET+`<div class="rkm">${esc(ex.n)}: better than last time ↑</div>`;clearTimeout(rkT);rkT=setTimeout(()=>{r.innerHTML=''},2800)}
 function keepQs(l){const d=DAY(l.type),k=l.kept||{},out=[],dn=d.n.replace(/ \+ .*$/,'');
-  d.ex.forEach(e=>{if(e.warm||k[e.id])return;const n=good((l.sets||{})[e.id]).length;if(n>e.s)out.push([e.id,`You did ${n} sets of ${e.n} (plan: ${e.s}). Do ${n} sets on every ${dn} day from now on?`])});
+  d.ex.forEach(e=>{if(e.warm||k[e.id])return;const n=good((l.sets||{})[e.id]).length,ns=(l.ns||{})[e.id];if(n>e.s||(ns&&n&&n<e.s))out.push([e.id,`You did ${n} sets of ${e.n} (plan: ${e.s}). Do ${n} sets on every ${dn} day from now on?`])});
   (l.extra||[]).forEach(x=>{if(k[x.id]||!has1(l,x))return;out.push([x.id,`You added ${x.n}. Add it to every ${dn} day from now on?`])});
   return out.map(([id,q])=>`<li data-kq="${esc(id)}">${esc(q)}<div class="row"><button class="btn" data-keep="${esc(id)}" data-kv="y">Yes, from now on</button><button class="btn" data-keep="${esc(id)}" data-kv="n">Just today</button></div></li>`).join('')}
 function keepAns(id,yes){const l=logs[sid()];if(!l)return;l.kept=l.kept||{};l.kept[id]=yes?'y':'n';const d=DAY(l.type),dn=d.n.replace(/ \+ .*$/,'');let msg='Just today';
@@ -685,7 +685,7 @@ function finish(){
 }
 
 /* ---------- BUG REPORTS (sent to Firestore 'bugs' by the sync module) ---------- */
-const VER='v29';
+const VER='v30';
 function openBug(){$('bugm').textContent='';$('bugm').classList.remove('err');
   const who=window.OLuser&&window.OLuser.email;
   $('bugi').textContent=`Sent with it: app ${VER}, the screen and day you are on, your phone type${who?', and your email ('+who+') so we can ask you about it':''}.`;
@@ -812,7 +812,7 @@ function doRestore(){const d=pendRestore;if(!d)return;pendRestore=null;const sna
 /* ---------- today at a glance, continue, undo ---------- */
 let resumed=false,undoFn=null,toastT;
 function exDone(ex,l){const k=kind(ex);if(!l)return false;if(isS(ex))return hasS(l,ex);if(k==='cardio')return hasC(l,ex);if(k==='routine')return((l.chk||{})[ex.id]||[]).length>=ex.items.length;return dones((l.sets||{})[ex.id]).length>=ex.s}
-const canDel=(ex,l)=>{const st=((l||{}).sets||{})[ex.id]||[];return st.length>ex.s||good(st).length>0};
+const canDel=(ex,l)=>{const st=((l||{}).sets||{})[ex.id]||[];return st.length>ex.s||ex.s>1||good(st).length>0};
 const todoLeft=(p,l)=>p.ex.filter(e=>!exDone(e,l)).length;
 const todoTxt=(p,l)=>{const n=p.ex.length-todoLeft(p,l);return n===p.ex.length?`All ${n} done ✓`:`${n} of ${p.ex.length} done`};
 function updTodo(){const t=$('todoN');if(!t)return;const l=logs[sid()],p=dayOf(type,l);t.textContent=todoTxt(p,l);$('cont').hidden=!todoLeft(p,l)||!has(l);
@@ -1243,7 +1243,9 @@ document.addEventListener('click',e=>{
   const us=e.target.closest('[data-unswap]');if(us){const id=us.dataset.unswap,l=logs[sid()];if(!l||!l.swap||!l.swap[id])return;const u=keep([sid()]);
     if(l.sets)delete l.sets[l.swap[id].id];delete l.swap[id];if(!Object.keys(l.swap).length)delete l.swap;cache();renderLog();toast('Back to the plan',u);return}
   const dl=e.target.closest('[data-del]');if(dl){const ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===dl.dataset.del);if(!ex)return;const u=keep([sid()]),l=cur();l.sets=l.sets||{};const st=l.sets[ex.id]=l.sets[ex.id]||[];
-    let n;if(st.length>ex.s){n=st.length;st.pop()}else{const i=st.map(x=>x.r>0).lastIndexOf(true);if(i<0)return;n=i+1;st[i]={w:st[i].w}}
+    let n;if(st.length>ex.s){n=st.length;st.pop()}
+    else if(ex.s>1){n=ex.s;const x=(l.extra||[]).find(a=>a.id===ex.id);if(x)x.s=ex.s-1;else{l.ns=l.ns||{};l.ns[ex.id]=ex.s-1}if(st.length>ex.s-1)st.length=ex.s-1}
+    else{const i=st.map(x=>x.r>0).lastIndexOf(true);if(i<0)return;n=i+1;st[i]={w:st[i].w}}
     cache();renderLog();toast(`${ex.n}: set ${n} removed`,u);return}
   const ok=e.target.closest('[data-ok]');if(ok){const id=ok.dataset.ok,n=+ok.dataset.i,ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===id);if(!ex)return;
     const q=f=>document.querySelector(`input[data-e="${CSS.escape(id)}"][data-i="${n}"][data-k="${f}"]`),ri=q('r'),wi=q('w');if(!ri)return;
@@ -1252,7 +1254,9 @@ document.addEventListener('click',e=>{
     if(wi&&wi.value.trim()===''){wi.focus();$('status').textContent='Fill in the weight first';return}
     if(ri.value.trim()===''){const sg=sugLift(ex),last=(sg.last||[])[n],g=(sg.tgt||[])[n]??(last&&last.r);if(g==null){ri.focus();$('status').textContent='Type your reps first';return}ri.value=String(g)}
     ri.dispatchEvent(new Event('input',{bubbles:true}));const s2=(((logs[sid()]||{}).sets||{})[id]||[])[n];if(s2&&s2.r>0){s2.d=1;cache();refreshChk(id);if(ex.rest>0)startRest(ex.rest,ex.n)}return}
-  const a=e.target.closest('[data-add]');if(a){const l=cur(),ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===a.dataset.add);if(!ex)return;l.sets=l.sets||{};const s=l.sets[ex.id]=(l.sets[ex.id]||[]);while(s.length<ex.s)s.push({});const lw=[...s].reverse().find(x=>x.w!=null);s.push({w:lw?lw.w:undefined});render();return}
+  const a=e.target.closest('[data-add]');if(a){const l=cur(),ex=dayOf(type,logs[sid()]).ex.find(x=>x.id===a.dataset.add);if(!ex)return;l.sets=l.sets||{};const s=l.sets[ex.id]=(l.sets[ex.id]||[]);while(s.length<ex.s)s.push({});const lw=[...s].reverse().find(x=>x.w!=null);
+    const xr=(l.extra||[]).find(z=>z.id===ex.id);if(xr)xr.s=ex.s+1;else if(l.ns&&l.ns[ex.id]){const b=DAY(type).ex.find(z=>swapOf(z,l).id===ex.id);l.ns[ex.id]++;if(!b||l.ns[ex.id]>=b.s)delete l.ns[ex.id]}
+    s.push({w:lw?lw.w:undefined});cache();render();return}
   const tb=e.target.closest('[data-tag]');if(tb){const l=cur(),s=new Set(l.tags||[]),tg=tb.dataset.tag;s.has(tg)?s.delete(tg):s.add(tg);l.tags=[...s];cache();if(OFF.includes(tg)){const y=SC.scrollTop;renderLog();SC.scrollTo(0,y)}else tb.setAttribute('aria-pressed',s.has(tg));return}
   const tg2=e.target.closest('[data-tog]');if(tg2){const c=tg2.closest('.ex'),o=!c.classList.contains('open');if(o)openCard(c);else{closeCard(c);rocket(c.dataset.exc)}return}
   const nb=e.target.closest('[data-next]');if(nb){const c=nb.closest('.ex');closeCard(c);rocket(nb.dataset.next);const l=logs[sid()]||{},p=dayOf(type,l),i=p.ex.findIndex(x=>x.id===nb.dataset.next);
